@@ -3,25 +3,32 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,url}
 \usepackage[hidelinks]{hyperref}
 
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
 \begin{document}
 
 \title{Does Model Compression Actually Save Energy?\\A Measured Study of Pruning and INT8 Quantization for CNN Inference on a Commodity CPU}
 
 \author{%
 \IEEEauthorblockN{Md.\ Arif Khan}
-\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
-ID: 22235103118\\
-CSE 478 (Sec.\ 3, Intake 51)}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Science and Engineering}\\
+Student ID: 22235103118\\
+CSE 478 (Section 3, Intake 51)}
 \and
 \IEEEauthorblockN{Suraiya Karim}
-\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
-ID: 22235103254\\
-CSE 478 (Sec.\ 3, Intake 51)}
-\and
+\IEEEauthorblockA{\textit{Dept.\ of Computer Science and Engineering}\\
+Student ID: 22235103254\\
+CSE 478 (Section 3, Intake 51)}
+\linebreakand
 \IEEEauthorblockN{Supervised by: Adnan Sakib}
-\IEEEauthorblockA{Lecturer, Dept.\ of CSE\\
-Neural Network and Fuzzy Systems Lab\\
-Report Date: 13.12.26}
+\IEEEauthorblockA{\textit{Lecturer, Dept.\ of Computer Science and Engineering}\\
+Neural Network and Fuzzy Systems Lab \textbullet\ Submission Date: 13.12.26}
 }
 
 \maketitle
