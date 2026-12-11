@@ -1,0 +1,148 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\setlist{nosep}
+
+\title{\textbf{Project Proposal}\\[4pt]
+\large CSE 478: Neural Network and Fuzzy Systems Lab\\
+\normalsize Section 3, Intake 51\\[10pt]
+\Large Does Neural Network Compression Actually Save Energy?\\
+\large Pruning and INT8 Quantization of Convolutional Neural Networks\\for Inference on a Commodity CPU}
+\author{\textbf{Submitted by:} Md.\ Arif Khan \quad Suraiya Karim\\[6pt]
+\textbf{Submitted to:} Adnan Sakib, Lecturer}
+\date{15 November 2026}
+
+\begin{document}
+\maketitle
+
+\section{Summary}
+Deep convolutional neural networks (CNNs) are accurate but large and expensive to run.
+Pruning (removing weights or whole filters/neurons) and quantization (storing weights and
+activations as 8-bit integers instead of 32-bit floats) are widely recommended to make neural
+networks smaller, faster and ``greener''. Most studies, however, report only parameter counts,
+FLOPs or file size, not the energy actually consumed. In this project we train two CNN
+architectures, ResNet-18 and MobileNetV2, compress them with several pruning and quantization
+methods, fine-tune the pruned networks, and \emph{measure} accuracy, latency and energy per
+inference on a laptop CPU using hardware energy counters.
+
+\section{Motivation and relevance to the course}
+The project covers core neural-network topics of the course:
+\begin{itemize}
+  \item \textbf{CNN architectures:} residual networks (ResNet-18) and depthwise-separable,
+        inverted-residual networks (MobileNetV2).
+  \item \textbf{Training of neural networks:} back-propagation, SGD with momentum, learning-rate
+        schedules, weight decay, data augmentation, batch normalisation; handling class imbalance
+        (medical data).
+  \item \textbf{Network compression:} magnitude-based unstructured weight pruning, structured
+        filter (neuron/channel) pruning with physical removal, fine-tuning after pruning, and
+        static post-training INT8 quantization of weights and activations.
+  \item \textbf{Evaluation of neural networks:} accuracy, macro-F1, generalisation over random
+        seeds, and the trade-off between network size, accuracy, speed and energy.
+\end{itemize}
+
+\section{Objectives / research questions}
+\begin{enumerate}
+  \item How much energy per inference do quantization, structured pruning and their combination
+        save, and at what accuracy cost?
+  \item Does unstructured pruning (zeroing 50\% of the weights) save any energy on a standard CPU
+        runtime?
+  \item Which cheap metric (parameters, MACs, file size, latency) best predicts the measured energy?
+  \item After how many inferences is the energy spent on compression (fine-tuning) repaid?
+  \item Do the results on CIFAR-10 carry over to a medical task (chest X-ray pneumonia)?
+\end{enumerate}
+
+\section{Datasets}
+\begin{itemize}
+  \item \textbf{CIFAR-10:} 60{,}000 colour images, 10 classes (45k train / 5k validation / 10k test).
+  \item \textbf{Chest X-Ray Pneumonia:} 5{,}856 images, 2 classes, class-imbalanced; train and
+        validation re-split by patient to avoid data leakage; official 624-image test set.
+\end{itemize}
+
+\section{Methodology}
+\begin{enumerate}
+  \item \textbf{Baseline training} with three random seeds (42, 123, 2025):
+  \begin{itemize}
+    \item CIFAR-10: ResNet-18 (3$\times$3 stride-1 stem, no max-pooling; 11.17\,M parameters) and
+          MobileNetV2 (CIFAR strides; 2.24\,M parameters) trained from random initialisation;
+          SGD with Nesterov momentum 0.9, learning rate 0.1 with cosine decay, weight decay
+          $5\times10^{-4}$, 100 epochs, batch 128; best validation accuracy selected.
+    \item Chest X-ray: standard 224$\times$224 networks with ImageNet pre-trained weights and a
+          new 2-class head (transfer learning); learning rate 0.01 with cosine decay, weight decay
+          $10^{-4}$, 30 epochs, batch 32; best validation macro-F1 selected.
+  \end{itemize}
+  \item \textbf{Compression} (nine configurations per network):
+  \begin{center}
+  \begin{tabularx}{0.92\linewidth}{lX}
+  \toprule
+  Label & Configuration \\
+  \midrule
+  B & FP32 baseline network \\
+  Q & static INT8 post-training quantization \\
+  U50 & 50\% unstructured magnitude pruning + fine-tuning \\
+  S20 / S40 / S60 & structured filter pruning (20/40/60\%), filters physically removed, fine-tuned \\
+  S20+Q / S40+Q / S60+Q & structured pruning followed by INT8 quantization \\
+  \bottomrule
+  \end{tabularx}
+  \end{center}
+  \item \textbf{Static metrics:} parameters, MACs, BitOPs, model file size.
+  \item \textbf{Measurement:} accuracy, latency and energy per inference on one laptop CPU
+        (batch size 1, four threads = physical cores; at least 10{,}000 CIFAR / 3{,}000 X-ray
+        images and at least 60\,s per run; five runs per model in randomised order; idle power
+        subtracted), energy read from hardware counters (Linux RAPL). The INT8 quantized
+        engine is checked with a diagnostic first, then fixed and recorded.
+  \item \textbf{Analysis:} mean and 95\% confidence intervals over seeds, significance tests,
+        correlation of cheap metrics with energy, energy pay-back point, accuracy--energy
+        Pareto fronts.
+\end{enumerate}
+\textbf{Tools:} Python, PyTorch (training, pruning, quantization), Kaggle GPU for training,
+laptop CPU for measurement.
+
+\section{Expected outcomes}
+\begin{itemize}
+  \item Trained and compressed CNN models with a full comparison table of accuracy, size,
+        latency and measured energy.
+  \item Evidence on which compression methods truly reduce energy and which only reduce
+        parameter counts.
+  \item Lab report, presentation and a public, reproducible code package.
+\end{itemize}
+
+\section{Work plan}
+\begin{center}
+\begin{tabularx}{0.92\linewidth}{lX}
+\toprule
+Week & Work \\
+\midrule
+0 (done) & CIFAR-10 training and compression of both networks, 3 seeds (54 model files) \\
+1 & Chest X-ray training and compression (transfer learning, 3 seeds) \\
+2 & Energy-measurement setup check; CIFAR-10 latency and energy measurement \\
+3 & Chest X-ray measurement \\
+4 & Analysis, figures and tables \\
+5 & Lab report and presentation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Team}
+\begin{tabularx}{\linewidth}{lX}
+Md.\ Arif Khan & network training, compression pipeline, energy measurement \\
+Suraiya Karim & data preparation, analysis and visualisation, report writing \\
+\end{tabularx}
+
+\section*{Key references}
+\begin{enumerate}[label={[\arabic*]}]
+  \item S.\ Shabir, A.\ Torta, E.\ Damiani, CNN compression with pruning and quantization,
+        \emph{Telecommunication Systems}, 2025.
+  \item K.\ He, X.\ Zhang, S.\ Ren, J.\ Sun, Deep residual learning for image recognition, CVPR 2016.
+  \item M.\ Sandler et al., MobileNetV2: Inverted residuals and linear bottlenecks, CVPR 2018.
+  \item T.-J.\ Yang, Y.-H.\ Chen, V.\ Sze, Designing energy-efficient CNNs using energy-aware
+        pruning, CVPR 2017.
+  \item González Álvarez et al., energy of compressed image-classification models,
+        \emph{Computing}, 2025 (arXiv:2409.12878).
+\end{enumerate}
+
+\end{document}

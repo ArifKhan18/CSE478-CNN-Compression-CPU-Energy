@@ -1,0 +1,36 @@
+# Single source of truth for all hyper-parameters (see documents/04_methodology/v2).
+# Override with a second file:  python -m gcb.pipeline --config code/configs/smoke.yaml ...
+
+seeds: [42, 123, 2025]
+num_threads: 4            # CPU threads used for PTQ calibration and all inference measurement
+
+data:
+  root: data              # CIFAR-10 is downloaded here; Chest X-Ray expected at data/chest_xray/
+  val_fraction: 0.1       # CIFAR: 45k/5k split of the 50k train set; X-Ray: patient-grouped 90/10
+  split_seed: 0           # the data split is FIXED across training seeds
+  xray_size: 224
+  calib_images: {cifar10: 1024, xray: 512}
+
+train:                    # Stage 1 - FP32 baselines
+  cifar10: {epochs: 100, batch_size: 128, lr: 0.1,  weight_decay: 5.0e-4, pretrained: false}
+  xray:    {epochs: 30,  batch_size: 32,  lr: 0.01, weight_decay: 1.0e-4, pretrained: true}
+  momentum: 0.9
+  amp: true               # mixed precision on GPU for training only
+
+finetune:                 # Stage 2 - after pruning
+  cifar10: {epochs: 15, lr: 0.01}
+  xray:    {epochs: 10, lr: 0.001}
+
+compress:
+  unstructured: {sparsity: 0.5, ramp_fraction: 0.667, every_steps: 100}   # U50, Zhu & Gupta schedule
+  structured_ratios: [0.2, 0.4, 0.6]                                      # S20 / S40 / S60
+
+measure:                  # Stage 3 - inference on the target CPU
+  n_images: 10000         # minimum images per run
+  min_run_seconds: 60     # fast models run more images so that every run lasts >= 60 s
+  warmup: 50
+  repetitions: 5
+  idle_seconds: 60
+  cooldown_seconds: 30
+  order_seed: 0
+  carbon_intensity_g_per_kwh: null   # set from a cited source for the deployment grid (Methodology V2, section 7)

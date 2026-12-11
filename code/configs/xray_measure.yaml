@@ -1,0 +1,5 @@
+# Use with:  python -m gcb.measure --dataset xray --config code/configs/xray_measure.yaml ...
+# 224x224 inference is ~10x slower than CIFAR; 3,000 images (the 624-image test set cycled) still
+# gives runs of a minute or more, long enough for stable energy readings.
+measure:
+  n_images: 3000

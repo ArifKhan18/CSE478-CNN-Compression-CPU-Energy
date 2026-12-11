@@ -1,0 +1,8 @@
+measure:
+  n_images: 500
+  min_run_seconds: 8
+  warmup: 30
+  repetitions: 3
+  idle_seconds: 20
+  cooldown_seconds: 2
+  order_seed: 0

@@ -1,0 +1,17 @@
+[project]
+name = "gcb"
+version = "0.1.0"
+description = "Green Compression Bench: measured energy of pruned and quantized CNNs on commodity CPUs"
+requires-python = ">=3.10"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = ["ignore"]

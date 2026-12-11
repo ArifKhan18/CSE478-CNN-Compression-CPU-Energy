@@ -1,0 +1,369 @@
+{
+  "config": {
+    "compress": {
+      "structured_ratios": [
+        0.2,
+        0.4,
+        0.6
+      ],
+      "unstructured": {
+        "every_steps": 100,
+        "ramp_fraction": 0.667,
+        "sparsity": 0.5
+      }
+    },
+    "data": {
+      "calib_images": {
+        "cifar10": 1024,
+        "xray": 512
+      },
+      "root": "data",
+      "split_seed": 0,
+      "val_fraction": 0.1,
+      "xray_size": 224
+    },
+    "finetune": {
+      "cifar10": {
+        "epochs": 15,
+        "lr": 0.01
+      },
+      "xray": {
+        "epochs": 10,
+        "lr": 0.001
+      }
+    },
+    "measure": {
+      "carbon_intensity_g_per_kwh": null,
+      "cooldown_seconds": 30,
+      "idle_seconds": 60,
+      "n_images": 10000,
+      "order_seed": 0,
+      "repetitions": 5,
+      "warmup": 50
+    },
+    "num_threads": 4,
+    "seeds": [
+      42,
+      123,
+      2025
+    ],
+    "train": {
+      "amp": true,
+      "cifar10": {
+        "batch_size": 128,
+        "epochs": 100,
+        "lr": 0.1,
+        "pretrained": false,
+        "weight_decay": 0.0005
+      },
+      "momentum": 0.9,
+      "xray": {
+        "batch_size": 32,
+        "epochs": 30,
+        "lr": 0.01,
+        "pretrained": true,
+        "weight_decay": 0.0001
+      }
+    }
+  },
+  "dataset": "cifar10",
+  "env": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 4,
+    "cuda": "Tesla T4",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "quantized_engine": "x86",
+    "time_utc": "2026-11-13T11:32:12Z",
+    "torch": "2.11.0+cu130",
+    "torch_threads": 4
+  },
+  "finished_utc": "2026-11-13T13:11:18Z",
+  "model": "mobilenetv2",
+  "seed": 42,
+  "variants": {
+    "B": {
+      "bitops": 93467443200,
+      "bits": 32,
+      "compress_energy": {
+        "cpu_joules": 6564.745427080088,
+        "gpu_joules": 182984.19338723752,
+        "joules": 237548.05115165844,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 47999.112337340324,
+        "seconds": 2424.296321171,
+        "wall_seconds": 2427.08667177
+      },
+      "macs": 91276800,
+      "macs_fvcore": 91276800,
+      "macs_thop": 94536192,
+      "params": 2236682,
+      "params_nonzero": 2236682,
+      "size_bytes": 9469889,
+      "size_gzip_bytes": 8739934,
+      "test": {
+        "acc": 93.10000000000001,
+        "macro_f1": 93.08877187572845,
+        "macro_recall": 93.10000000000001
+      },
+      "val": {
+        "acc": 93.66,
+        "epoch": 98,
+        "macro_f1": 93.66031640081495,
+        "macro_recall": 93.66000000000001,
+        "train_loss": 0.02840869331901724
+      }
+    },
+    "Q": {
+      "bitops": 5841715200,
+      "bits": 8,
+      "compress_energy": {
+        "cpu_joules": 278.3647347633783,
+        "gpu_joules": 880.2797042232212,
+        "joules": 1569.399680946614,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 410.7552419600143,
+        "seconds": 20.832811090000178,
+        "wall_seconds": 20.872660784999425
+      },
+      "engine": "x86",
+      "macs": 91276800,
+      "params": 0,
+      "params_nonzero": 0,
+      "size_bytes": 2907871,
+      "size_gzip_bytes": 2247632,
+      "test": {
+        "acc": 93.06,
+        "macro_f1": 93.04497239922428,
+        "macro_recall": 93.06
+      },
+      "val": {
+        "acc": 93.36,
+        "macro_f1": 93.35822666133478,
+        "macro_recall": 93.36
+      }
+    },
+    "S20": {
+      "bitops": 60843229184,
+      "bits": 32,
+      "compress_energy": {
+        "cpu_joules": 971.9788627647672,
+        "gpu_joules": 26118.65489490717,
+        "joules": 33968.05323611195,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 6877.419478440004,
+        "seconds": 347.2851435169996,
+        "wall_seconds": 347.3245141950001
+      },
+      "macs": 59417216,
+      "macs_fvcore": 59417216,
+      "macs_thop": 62011520,
+      "params": 1445390,
+      "params_nonzero": 1445390,
+      "prune_ratio": 0.2,
+      "size_bytes": 6274779,
+      "size_gzip_bytes": 5693505,
+      "test": {
+        "acc": 93.01,
+        "macro_f1": 92.99249570803154,
+        "macro_recall": 93.01
+      },
+      "val": {
+        "acc": 93.58,
+        "epoch": 13,
+        "macro_f1": 93.57287355000786,
+        "macro_recall": 93.58000000000001,
+        "train_loss": 0.028362739997894758
+      }
+    },
+    "S20+Q": {
+      "bitops": 3802701824,
+      "bits": 8,
+      "compress_energy": {
+        "cpu_joules": 216.23383236798418,
+        "gpu_joules": 642.3855139080434,
+        "joules": 1159.2179357760328,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 300.5985895000049,
+        "seconds": 15.265165772000728,
+        "wall_seconds": 15.302387435000128
+      },
+      "engine": "x86",
+      "macs": 59417216,
+      "params": 0,
+      "params_nonzero": 0,
+      "prune_ratio": 0.2,
+      "size_bytes": 2052145,
+      "size_gzip_bytes": 1568600,
+      "test": {
+        "acc": 92.86999999999999,
+        "macro_f1": 92.85846285202514,
+        "macro_recall": 92.86999999999999
+      },
+      "val": {
+        "acc": 93.42,
+        "macro_f1": 93.40749071527836,
+        "macro_recall": 93.42
+      }
+    },
+    "S40": {
+      "bitops": 35692789760,
+      "bits": 32,
+      "compress_energy": {
+        "cpu_joules": 853.3985292045571,
+        "gpu_joules": 19387.495509984015,
+        "joules": 25330.784097468422,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 5089.890058279854,
+        "seconds": 257.06794879799963,
+        "wall_seconds": 257.10589736699967
+      },
+      "macs": 34856240,
+      "macs_fvcore": 34856240,
+      "macs_thop": 36800976,
+      "params": 829407,
+      "params_nonzero": 829407,
+      "prune_ratio": 0.4,
+      "size_bytes": 3784669,
+      "size_gzip_bytes": 3341832,
+      "test": {
+        "acc": 92.97999999999999,
+        "macro_f1": 92.97330264694708,
+        "macro_recall": 92.97999999999999
+      },
+      "val": {
+        "acc": 93.38,
+        "epoch": 15,
+        "macro_f1": 93.38133457845453,
+        "macro_recall": 93.38,
+        "train_loss": 0.03390032534000718
+      }
+    },
+    "S40+Q": {
+      "bitops": 2230799360,
+      "bits": 8,
+      "compress_energy": {
+        "cpu_joules": 177.46796937306195,
+        "gpu_joules": 534.5214276168354,
+        "joules": 960.9215611298846,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 248.93216413998744,
+        "seconds": 12.637268273999325,
+        "wall_seconds": 12.67557845400006
+      },
+      "engine": "x86",
+      "macs": 34856240,
+      "params": 0,
+      "params_nonzero": 0,
+      "prune_ratio": 0.4,
+      "size_bytes": 1374901,
+      "size_gzip_bytes": 1012480,
+      "test": {
+        "acc": 92.82000000000001,
+        "macro_f1": 92.81929409625876,
+        "macro_recall": 92.82000000000001
+      },
+      "val": {
+        "acc": 93.30000000000001,
+        "macro_f1": 93.30095241183228,
+        "macro_recall": 93.29999999999998
+      }
+    },
+    "S60": {
+      "bitops": 16982573056,
+      "bits": 32,
+      "compress_energy": {
+        "cpu_joules": 819.3375936274813,
+        "gpu_joules": 13805.406044315958,
+        "joules": 18247.696559623466,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 3622.952921680043,
+        "seconds": 183.06696143600038,
+        "wall_seconds": 183.1041077789996
+      },
+      "macs": 16584544,
+      "macs_fvcore": 16584544,
+      "macs_thop": 17871392,
+      "params": 382566,
+      "params_nonzero": 382566,
+      "prune_ratio": 0.6,
+      "size_bytes": 1969477,
+      "size_gzip_bytes": 1645133,
+      "test": {
+        "acc": 91.53999999999999,
+        "macro_f1": 91.53589151777311,
+        "macro_recall": 91.53999999999999
+      },
+      "val": {
+        "acc": 91.92,
+        "epoch": 15,
+        "macro_f1": 91.94522904030387,
+        "macro_recall": 91.92,
+        "train_loss": 0.07928918077695099
+      }
+    },
+    "S60+Q": {
+      "bitops": 1061410816,
+      "bits": 8,
+      "compress_energy": {
+        "cpu_joules": 123.98707157180331,
+        "gpu_joules": 388.52331081841027,
+        "joules": 694.1433065901617,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 181.63292419994832,
+        "seconds": 9.231690575999892,
+        "wall_seconds": 9.27222593299848
+      },
+      "engine": "x86",
+      "macs": 16584544,
+      "params": 0,
+      "params_nonzero": 0,
+      "prune_ratio": 0.6,
+      "size_bytes": 866165,
+      "size_gzip_bytes": 579826,
+      "test": {
+        "acc": 91.42,
+        "macro_f1": 91.43452500383111,
+        "macro_recall": 91.41999999999999
+      },
+      "val": {
+        "acc": 91.52,
+        "macro_f1": 91.55042309755474,
+        "macro_recall": 91.52
+      }
+    },
+    "U50": {
+      "bitops": 93467443200,
+      "bits": 32,
+      "compress_energy": {
+        "cpu_joules": 988.4177667340326,
+        "gpu_joules": 27451.772961400817,
+        "joules": 35626.467059554765,
+        "mode": "codecarbon:RAM:,GPU:,CPU:cpu_load",
+        "ram_joules": 7186.276331419901,
+        "seconds": 362.8145729259995,
+        "wall_seconds": 362.8551631549999
+      },
+      "macs": 91276800,
+      "macs_fvcore": 91276800,
+      "macs_thop": 94536192,
+      "params": 2236682,
+      "params_nonzero": 1135402,
+      "size_bytes": 9472219,
+      "size_gzip_bytes": 5413331,
+      "sparsity": 0.5,
+      "test": {
+        "acc": 93.0,
+        "macro_f1": 92.99854209588226,
+        "macro_recall": 93.0
+      },
+      "val": {
+        "acc": 93.46,
+        "epoch": 15,
+        "macro_f1": 93.46466182801001,
+        "macro_recall": 93.46,
+        "train_loss": 0.022920189462390474
+      }
+    }
+  }
+}

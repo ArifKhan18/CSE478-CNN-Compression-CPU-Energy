@@ -1,0 +1,113 @@
+% Compile with XeLaTeX (not pdfLaTeX): xelatex NNFS_Lab_Proposal_Bangla.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Nirmala UI}[Script=Bengali]
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlist{nosep}
+\linespread{1.25}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries প্রজেক্ট প্রস্তাবনা — সহজ বাংলায় ব্যাখ্যা}\\[6pt]
+CSE 478: Neural Network and Fuzzy Systems Lab, Section 3, Intake 51\\[4pt]
+জমা দেওয়া হলো: Adnan Sakib স্যার, Lecturer\\[4pt]
+সদস্য: Md. Arif Khan, Suraiya Karim\\[8pt]
+{\large\bfseries নিউরাল নেটওয়ার্ক কম্প্রেশন কি সত্যিই বিদ্যুৎ (এনার্জি) বাঁচায়?}
+\end{center}
+
+\section*{১. এক কথায় কাজটা কী}
+বড় নিউরাল নেটওয়ার্ক (CNN) চালাতে অনেক সময় ও বিদ্যুৎ লাগে। তাই নেটওয়ার্ককে ছোট করার
+দুটি জনপ্রিয় পদ্ধতি আছে — \textbf{প্রুনিং} (অপ্রয়োজনীয় ওয়েট বা পুরো ফিল্টার কেটে ফেলা) এবং
+\textbf{কোয়ান্টাইজেশন} (৩২-বিট দশমিক সংখ্যার বদলে ৮-বিট পূর্ণসংখ্যা ব্যবহার)। বেশিরভাগ গবেষণা শুধু
+দেখায় প্যারামিটার বা FLOPs কতটা কমল, কিন্তু আসলে বিদ্যুৎ কতটা বাঁচল তা মাপে না।
+আমরা দুটি CNN ট্রেন করে, বিভিন্নভাবে কম্প্রেস করে, ল্যাপটপের CPU-তে হার্ডওয়্যার কাউন্টার দিয়ে
+প্রতিটি ছবির জন্য আসল বিদ্যুৎ খরচ \textbf{মেপে} দেখব।
+
+\section*{২. এটা নিউরাল নেটওয়ার্ক কোর্সের সাথে কীভাবে যুক্ত}
+\begin{itemize}
+  \item \textbf{CNN আর্কিটেকচার:} ResNet-18 (residual connection) ও MobileNetV2 (depthwise-separable কনভলিউশন)।
+  \item \textbf{নেটওয়ার্ক ট্রেনিং:} ব্যাকপ্রপাগেশন, SGD (momentum সহ), learning-rate schedule,
+        weight decay, data augmentation, batch normalization।
+  \item \textbf{ট্রান্সফার লার্নিং:} চেস্ট এক্স-রে কাজে ImageNet-এ আগে ট্রেন করা ওয়েট থেকে শুরু।
+  \item \textbf{কম্প্রেশন:} ওয়েট প্রুনিং, ফিল্টার/নিউরন প্রুনিং, প্রুনিংয়ের পর fine-tuning, INT8 কোয়ান্টাইজেশন।
+  \item \textbf{মূল্যায়ন:} accuracy, macro-F1, একাধিক random seed-এ ফলাফল কতটা স্থির।
+\end{itemize}
+
+\section*{৩. আমরা কোন প্রশ্নগুলোর উত্তর খুঁজব}
+\begin{enumerate}
+  \item কোয়ান্টাইজেশন ও প্রুনিং কতটা বিদ্যুৎ বাঁচায়, আর তাতে accuracy কতটা কমে?
+  \item শুধু ৫০\% ওয়েট শূন্য করে দিলে (unstructured pruning) সাধারণ CPU-তে কি আদৌ বিদ্যুৎ বাঁচে?
+  \item প্যারামিটার, MACs, ফাইল সাইজ বা latency — কোনটা দেখে আসল বিদ্যুৎ সাশ্রয় সবচেয়ে ভালো বোঝা যায়?
+  \item কম্প্রেস করতে যে বিদ্যুৎ খরচ হলো, কতবার ব্যবহারের পর সেটা উঠে আসে?
+  \item CIFAR-10-এর ফলাফল কি মেডিক্যাল ডেটাতেও (চেস্ট এক্স-রে) একই থাকে?
+\end{enumerate}
+
+\section*{৪. ডেটাসেট}
+\begin{itemize}
+  \item \textbf{CIFAR-10:} ৬০,০০০ রঙিন ছবি, ১০টি ক্লাস।
+  \item \textbf{Chest X-Ray Pneumonia:} ৫,৮৫৬টি ছবি, ২টি ক্লাস (স্বাভাবিক / নিউমোনিয়া)।
+        একই রোগীর ছবি যেন train ও validation দুই জায়গায় না পড়ে, তাই রোগী ধরে ভাগ করা হয়েছে।
+\end{itemize}
+
+\section*{৫. কাজের ধাপ}
+\begin{enumerate}
+  \item \textbf{ট্রেনিং:} ResNet-18 ও MobileNetV2, প্রতিটি ৩টি আলাদা seed (42, 123, 2025) দিয়ে।
+  \item \textbf{কম্প্রেশন — প্রতি নেটওয়ার্কে ৯টি সংস্করণ:}
+  \begin{center}
+  \begin{tabularx}{0.9\linewidth}{lX}
+  \toprule
+  নাম & অর্থ \\
+  \midrule
+  B & মূল নেটওয়ার্ক (FP32) \\
+  Q & INT8 কোয়ান্টাইজেশন \\
+  U50 & ৫০\% ওয়েট শূন্য করা + fine-tuning \\
+  S20 / S40 / S60 & ২০/৪০/৬০\% ফিল্টার সত্যিই কেটে বাদ দেওয়া + fine-tuning \\
+  S+Q & ফিল্টার কাটা, তারপর INT8 কোয়ান্টাইজেশন \\
+  \bottomrule
+  \end{tabularx}
+  \end{center}
+  \item \textbf{মাপা:} accuracy, প্রতি ছবিতে সময় (latency) ও বিদ্যুৎ খরচ। Linux-এ CPU-র নিজস্ব
+        এনার্জি কাউন্টার (RAPL) দিয়ে মাপা হবে; প্রতিটি রান কমপক্ষে ৬০ সেকেন্ড, প্রতিটি মডেল ৫ বার,
+        এলোমেলো ক্রমে; ল্যাপটপ অলস থাকার সময়ের বিদ্যুৎ বাদ দেওয়া হবে।
+  \item \textbf{বিশ্লেষণ:} গড় ও ৯৫\% confidence interval, পরিসংখ্যানিক টেস্ট, accuracy বনাম বিদ্যুতের গ্রাফ।
+\end{enumerate}
+\textbf{টুলস:} Python, PyTorch; ট্রেনিং Kaggle GPU-তে, মাপা ল্যাপটপের CPU-তে।
+
+\section*{৬. এখন পর্যন্ত কতটুকু হয়েছে}
+\begin{itemize}
+  \item CIFAR-10-এ দুটি নেটওয়ার্কের ৩টি seed-এর ট্রেনিং ও কম্প্রেশন শেষ (মোট ৫৪টি মডেল ফাইল)।
+  \item চেস্ট এক্স-রে ট্রেনিং Kaggle-এ চলছে।
+  \item বিদ্যুৎ মাপার সেটআপ (Ubuntu + RAPL) তৈরি; পুরো মাপার কাজ এখনো বাকি — তাই এখনো কোনো
+        এনার্জি ফলাফল নেই।
+\end{itemize}
+
+\section*{৭. পরিকল্পনা}
+\begin{center}
+\begin{tabularx}{0.9\linewidth}{lX}
+\toprule
+সপ্তাহ & কাজ \\
+\midrule
+০ (শেষ) & CIFAR-10 ট্রেনিং ও কম্প্রেশন \\
+১ & চেস্ট এক্স-রে ট্রেনিং ও কম্প্রেশন \\
+২ & মাপার সেটআপ যাচাই; CIFAR-10-এর বিদ্যুৎ ও সময় মাপা \\
+৩ & চেস্ট এক্স-রে মাপা \\
+৪ & বিশ্লেষণ, গ্রাফ ও টেবিল \\
+৫ & ল্যাব রিপোর্ট ও প্রেজেন্টেশন \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{৮. দায়িত্ব ভাগ}
+\begin{tabularx}{\linewidth}{lX}
+Md. Arif Khan & নেটওয়ার্ক ট্রেনিং, কম্প্রেশন, বিদ্যুৎ মাপা \\
+Suraiya Karim & ডেটা প্রস্তুতি, বিশ্লেষণ ও গ্রাফ, রিপোর্ট লেখা \\
+\end{tabularx}
+
+\section*{৯. প্রত্যাশিত ফলাফল}
+কোন কম্প্রেশন পদ্ধতি সত্যিই বিদ্যুৎ বাঁচায় আর কোনটা শুধু কাগজে-কলমে প্যারামিটার কমায় — তার মাপা
+প্রমাণ; সব মডেলের তুলনামূলক টেবিল; ল্যাব রিপোর্ট, প্রেজেন্টেশন ও পুনরায় চালানো যায় এমন কোড।
+
+\end{document}

@@ -1,0 +1,24 @@
+# Tiny settings to check that the whole pipeline runs end-to-end in a few minutes on a laptop CPU.
+# Results from this config are NOT scientific results.
+seeds: [0]
+data:
+  calib_images: {cifar10: 64, xray: 32, fake: 64}
+  xray_size: 64
+train:
+  cifar10: {epochs: 1, batch_size: 64, lr: 0.05, weight_decay: 5.0e-4, pretrained: false}
+  xray:    {epochs: 1, batch_size: 16, lr: 0.01, weight_decay: 1.0e-4, pretrained: false}
+  fake:    {epochs: 1, batch_size: 32, lr: 0.05, weight_decay: 5.0e-4, pretrained: false}
+finetune:
+  cifar10: {epochs: 1, lr: 0.01}
+  xray:    {epochs: 1, lr: 0.001}
+  fake:    {epochs: 1, lr: 0.01}
+compress:
+  unstructured: {sparsity: 0.5, ramp_fraction: 0.667, every_steps: 2}
+  structured_ratios: [0.4]
+measure:
+  n_images: 64
+  min_run_seconds: 0
+  warmup: 5
+  repetitions: 2
+  idle_seconds: 2
+  cooldown_seconds: 0

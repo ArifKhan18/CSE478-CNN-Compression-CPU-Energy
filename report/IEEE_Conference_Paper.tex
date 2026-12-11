@@ -1,0 +1,595 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Does Model Compression Actually Save Energy?\\A Measured Study of Pruning and INT8 Quantization for CNN Inference on a Commodity CPU}
+
+\author{%
+\IEEEauthorblockN{Md.\ Arif Khan}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
+ID: 22235103118\\
+CSE 478 (Sec.\ 3, Intake 51)}
+\and
+\IEEEauthorblockN{Suraiya Karim}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
+ID: 22235103254\\
+CSE 478 (Sec.\ 3, Intake 51)}
+\and
+\IEEEauthorblockN{Supervised by: Adnan Sakib}
+\IEEEauthorblockA{Lecturer, Dept.\ of CSE\\
+Neural Network and Fuzzy Systems Lab\\
+Report Date: 13.12.26}
+}
+
+\maketitle
+
+\begin{abstract}
+Pruning and quantization are widely recommended for making deep learning ``greener'', yet most
+compression studies report only parameter counts, multiply--accumulate operations (MACs), or
+model file size, assuming that inference energy follows proportionally. We test this assumption
+empirically for convolutional image classifiers deployed on a commodity x86 laptop CPU
+(Intel Core i5-1135G7, 4 physical cores, PyTorch \texttt{onednn} backend). ResNet-18 and
+MobileNetV2 are trained across three random seeds on CIFAR-10 and on a patient-grouped
+chest X-ray pneumonia classification task, and compressed with 50\% unstructured magnitude
+pruning (U50), structured filter pruning with physical channel removal (S20, S40, S60),
+static INT8 post-training quantization (Q), and their combination (S$p$+Q), yielding 108
+evaluated model artifacts. Across 324 randomized hardware-counter measurements via Windows
+Energy Metering Interface (EMI), static INT8 quantization alone cuts net CPU energy per
+inference by 48.5\%--76.1\% with no fine-tuning and pays back its calibration energy in
+4{,}126--17{,}934 inferences; combining 60\% physical filter pruning with INT8 quantization
+(S60+Q) saves 64.4\%--87.8\% net energy ($p_{\mathrm{Holm}} \le 0.0197$). In contrast,
+50\% unstructured weight pruning (U50) yields statistically non-significant energy changes
+of only 0.4\%--3.9\% ($p_{\mathrm{Holm}} \ge 0.130$) on dense CPU kernels. We further show
+that MACs and parameter counts fail to rank energy across mixed-precision variants
+(Spearman $\rho = 0.558\text{--}0.601$, $p > 0.08$), whereas BitOPs ($\rho = 0.971\text{--}0.996$)
+and median latency ($\rho = 1.000$) predict energy accurately, and relative energy-saving
+rankings transfer tightly from CIFAR-10 to chest X-ray ($\rho = 0.952\text{--}1.000$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+model compression, structured pruning, unstructured pruning, INT8 quantization, CPU energy measurement, green AI, convolutional neural networks
+\end{IEEEkeywords}
+
+\section{Introduction}
+The energy consumption of deep learning has become a central engineering and environmental
+concern~\cite{strubell2019energy,schwartz2020green}. While training costs attract prominent
+attention, a deployed model executes continuously over its service lifetime, so single-inference
+energy is multiplied by millions of requests. Model compression---principally
+pruning~\cite{han2016deep,li2017pruning} and integer quantization~\cite{jacob2018quantization,nagel2021white}---is
+commonly proposed as a route to ``green AI''.
+
+In practice, actual energy savings are rarely measured on target hardware. Most compression
+studies report model-level proxies such as parameter counts, multiply--accumulate operations
+(MACs), or serialized file size. However, energy is a property of a model \emph{executed by a
+specific runtime on specific hardware}, not a static tensor count. Prior hardware modeling
+showed that weight and operation counts can diverge sharply from real energy~\cite{yang2017energyaware},
+and empirical measurements reveal regimes in which compressed models consume as much or more
+energy than their dense baselines~\cite{qin2018compress,dereus2024quantisation}. A canonical
+failure mode is unstructured pruning: setting weights to zero without changing tensor shapes
+forces a standard dense CPU convolution kernel to perform identical arithmetic.
+
+Our study directly extends the experimental setting of Shabir \emph{et al.}~\cite{shabir2025tinyml},
+who compared magnitude pruning and 8-bit dynamic-range quantization on standard CNNs using
+accuracy, file size, FLOPs, and runtime, motivated by green computing, but without hardware
+energy measurements, repeated training seeds, or physical filter removal. Paula \emph{et
+al.}~\cite{paula2025carbon} measured CodeCarbon energy for compressed language models, while
+Gonz\'alez \'Alvarez \emph{et al.}~\cite{gonzalez2025tactics} measured GPU-server inference
+energy for pre-trained image classifiers under dynamic quantization and mask-based pruning,
+excluding static INT8 quantization, post-pruning fine-tuning, and combined pruning-plus-quantization.
+
+We answer a focused, practitioner-oriented question by direct measurement: \emph{when a
+practitioner compresses a CNN and deploys it on an ordinary x86 CPU, how much energy is
+truly saved, which cheap proxies predict that saving, and when does compression repay its own
+energy cost?} Our contributions are:
+\begin{itemize}
+  \item A controlled, multi-seed hardware-counter evaluation of nine compression configurations
+        (B, U50, S20/S40/S60, Q, and S20/S40/S60+Q) across two contrasting CNN families
+        (ResNet-18 and MobileNetV2) on a commodity x86 CPU using PyTorch's \texttt{onednn}
+        INT8 backend.
+  \item Rigorous statistical verification across three independent training seeds ($n=3$) and
+        three randomized measurement repetitions per model (324 timed runs; 424{,}660 single-image
+        inferences), reporting 95\% confidence intervals and Holm--Bonferroni adjusted Welch
+        $t$-tests.
+  \item Quantitative proxy-validity testing showing why MACs and parameter counts fail across
+        mixed-precision families while BitOPs, serialized size, and median latency succeed.
+  \item An end-to-end compression energy pay-back analysis ($N^*$) combining GPU training/fine-tuning
+        energy with CPU inference savings.
+  \item Cross-task validation from CIFAR-10 to a class-imbalanced, patient-grouped pediatric
+        chest X-ray pneumonia task, together with a practitioner Recipe Card mapping accuracy
+        budgets directly to energy-optimal configurations.
+\end{itemize}
+
+\section{Literature Review}
+\textbf{CNN Compression.} Comprehensive surveys~\cite{li2023survey,cheng2024survey,rokh2023survey}
+categorize compression into pruning and quantization. Unstructured magnitude pruning zeros
+individual weights progressively~\cite{han2016deep,zhu2017prune}, whereas structured filter
+pruning removes entire channels to produce genuinely smaller dense tensors~\cite{li2017pruning},
+using dependency graphs (DepGraph) to preserve residual and depthwise channel coupling~\cite{fang2023depgraph}.
+Static INT8 post-training quantization (PTQ) maps both weights and activations to 8-bit integers
+using calibration statistics~\cite{jacob2018quantization,nagel2021white}. Blalock \emph{et
+al.}~\cite{blalock2020state} emphasized that pruning literature frequently lacks repeated seeds
+and standardized baselines.
+
+\textbf{Compression Studies Without Energy.} Shabir \emph{et al.}~\cite{shabir2025tinyml}
+studied pruning, dynamic-range quantization, and their combination across ResNet, VGG,
+MobileNet, and custom CNNs on a Raspberry~Pi~4, reporting size and speed but not measured
+energy. Naveen and Kounte~\cite{naveen2025optimized} similarly evaluated pruned-and-quantized
+edge detectors without hardware energy profiling.
+
+\textbf{Measured Energy of Compressed Models.} Yang \emph{et al.}~\cite{yang2017energyaware}
+demonstrated through energy modeling that FLOPs reductions do not guarantee proportional energy
+savings. Qin \emph{et al.}~\cite{qin2018compress} profiled pruned and quantized CNNs on
+embedded GPUs; Li \emph{et al.}~\cite{li2021fullcycle} proposed a full-cycle vision energy
+benchmark; Isenkul~\cite{isenkul2025energy} evaluated TensorRT video models on Jetson and
+data-center GPUs. Paula \emph{et al.}~\cite{paula2025carbon} profiled compressed transformers
+with CodeCarbon. Closest to our work, Gonz\'alez \'Alvarez \emph{et al.}~\cite{gonzalez2025tactics}
+measured GPU inference energy and pay-back thresholds for 42 pre-trained vision models under
+dynamic quantization, \texttt{torch.compile}, and mask pruning, without static INT8 PTQ,
+fine-tuning, or combined structured pruning + quantization. Table~\ref{tab:related} summarizes
+how our study fills this gap.
+
+\textbf{Software Energy Profiling.} Reporting guidelines~\cite{henderson2020systematic} and
+tools like CodeCarbon~\cite{codecarbon} read hardware processor energy counters (Linux RAPL
+or Windows EMI) and NVIDIA NVML GPU power. Prior audits~\cite{xu2023energy,bouza2023estimate}
+show that hardware counters track external power meters closely in relative terms, whereas
+TDP-based fallbacks reduce ``energy'' to rescaled execution time. Likewise, FLOPs alone fail
+to predict real execution time or energy reliably~\cite{barbaroque2026flops,desislavov2021trends}.
+
+\begin{table}[t]
+\caption{Positioning Against Closest Prior Studies.}
+\label{tab:related}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Capability & \cite{shabir2025tinyml} & \cite{paula2025carbon} & \cite{gonzalez2025tactics} & \cite{qin2018compress} & Ours\\
+\midrule
+CNN image classification      & \checkmark & --         & \checkmark & \checkmark & \checkmark\\
+Hardware-measured energy      & --         & \checkmark & \checkmark & \checkmark & \checkmark\\
+Commodity x86 CPU inference   & --         & --         & --         & --         & \checkmark\\
+Static INT8 (weights + act.)  & --         & --         & --         & \checkmark & \checkmark\\
+Physical structured pruning   & --         & --         & --         & \checkmark & \checkmark\\
+Post-pruning fine-tuning      & \checkmark & \checkmark & --         & \checkmark & \checkmark\\
+Combined pruning + INT8       & \checkmark & --         & --         & --         & \checkmark\\
+Multi-seed CI \& Holm tests   & --         & --         & --         & --         & \checkmark\\
+Compression pay-back $N^*$    & --         & --         & \checkmark & --         & \checkmark\\
+Patient-split medical task    & --         & --         & --         & --         & \checkmark\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Research Questions}
+\begin{itemize}
+  \item \textbf{RQ1:} How much net CPU energy per inference do static INT8 quantization,
+        physical structured pruning, and their combination save, and at what accuracy cost?
+  \item \textbf{RQ2:} Does 50\% unstructured magnitude pruning save measurable energy on a
+        standard dense CPU runtime?
+  \item \textbf{RQ3:} Which inexpensive metric (parameters, MACs, BitOPs, file size, or
+        median latency) best predicts measured CPU energy?
+  \item \textbf{RQ4:} After how many inferences ($N^*$) is the GPU/CPU energy spent on
+        compression repaid?
+  \item \textbf{RQ5:} Do CIFAR-10 energy-saving and accuracy trade-offs transfer to a
+        high-resolution medical radiograph classification task?
+\end{itemize}
+
+\subsection{Datasets}
+\textbf{CIFAR-10}~\cite{krizhevsky2009learning} comprises 60{,}000 $32\times32$ RGB images across
+10 balanced classes: 45{,}000 train, 5{,}000 stratified validation (fixed split seed 0 across
+all training seeds), and 10{,}000 official test images used strictly for final evaluation.
+
+\textbf{Chest X-Ray Pneumonia}~\cite{kermany2018identifying} contains 5{,}856 pediatric chest
+radiographs across two classes (Normal vs.\ Pneumonia). Because the official validation split
+contains only 16 images, we merge the official train and validation folders and re-split them
+90/10 grouped strictly by patient identifier (2{,}928 total patients; 293 validation patients,
+zero patient overlap between train and validation), yielding 4{,}716 train images (1{,}210
+normal, 3{,}506 pneumonia), 516 validation images (139 normal, 377 pneumonia), and the untouched
+624-image official test set (234 normal, 390 pneumonia). Images are resized to $224\times224$
+RGB. Class imbalance is addressed with inverse-frequency class weights $w_c = N/(K N_c)$ in
+cross-entropy loss.
+
+\subsection{Models and Baseline Training}
+We evaluate two contrasting CNN families: \textbf{ResNet-18}~\cite{he2016deep} (standard
+$3\times3$ convolutions with residual skips; 11.17\,M parameters on CIFAR-10, 11.18\,M on
+X-ray) and \textbf{MobileNetV2}~\cite{sandler2018mobilenetv2} (depthwise-separable inverted
+residuals; 2.24\,M parameters on CIFAR-10, 2.23\,M on X-ray). For $32\times32$ CIFAR-10,
+ResNet-18 uses a $3\times3$ stride-1 stem without max-pooling and MobileNetV2 sets two initial
+strides to 1; both are trained from scratch for 100 epochs (SGD, Nesterov momentum 0.9,
+initial LR 0.1 with cosine annealing, weight decay $5\times10^{-4}$, batch size 128, random
+crop/flip). For $224\times224$ X-ray, standard ImageNet-pretrained networks with a 2-class
+head are fine-tuned for 30 epochs (LR 0.01 cosine, weight decay $10^{-4}$, batch size 32,
+$\pm10^\circ$ rotation and small translation, no horizontal flip). Best checkpoints are chosen
+by validation accuracy (CIFAR-10) or validation macro-F1 (X-ray). Every model--dataset pair
+is trained with three independent random seeds: $\{42, 123, 2025\}$.
+
+\subsection{Compression Configurations (Nine Variants)}
+From each FP32 baseline (\textbf{B}), we construct eight compressed variants:
+\begin{itemize}
+  \item \textbf{Q (Static INT8 PTQ):} Per-channel symmetric weight and affine activation
+        quantization ($q=\mathrm{clamp}(\mathrm{round}(x/s)+z)$)~\cite{jacob2018quantization}
+        using PyTorch FX graph mode with batch-norm folding and training-set calibration
+        (1{,}024 images for CIFAR-10; 512 for X-ray); zero retraining.
+  \item \textbf{U50 (50\% Unstructured Pruning):} Global/layerwise smallest-magnitude weight
+        zeroing following the cubic schedule $s_t = s_f(1 - (1 - t/T)^3)$~\cite{zhu2017prune}
+        over the first two-thirds of fine-tuning (15 epochs at LR 0.01 on CIFAR-10; 10 epochs
+        at LR 0.001 on X-ray). Tensor dimensions remain unchanged.
+  \item \textbf{S20, S40, S60 (Physical Structured Pruning):} Removal of $p\in\{0.2, 0.4, 0.6\}$
+        smallest-$\ell_1$-norm filters per prunable layer~\cite{li2017pruning} with coupled
+        dependency resolution via Torch-Pruning DepGraph~\cite{fang2023depgraph} (excluding
+        the final classifier), followed by the same fine-tuning schedule as U50.
+  \item \textbf{S20+Q, S40+Q, S60+Q:} Static INT8 PTQ applied to each fine-tuned structured
+        model.
+\end{itemize}
+All $2 \times 2 \times 3 \times 9 = 108$ models are exported as self-contained TorchScript
+(\texttt{.pt}) deployment artifacts.
+
+\subsection{Metrics and Hardware Energy Measurement Protocol}
+We record \emph{predictive quality} (top-1 accuracy, macro-F1; plus pneumonia sensitivity,
+specificity, and ROC-AUC on X-ray), \emph{static proxies} (total and non-zero parameters,
+single-pass MACs via \texttt{fvcore}, $\mathrm{BitOPs} = \mathrm{MACs}\cdot b_w b_a$ where
+$b_w b_a = 1024$ for FP32 and $64$ for INT8, serialized \texttt{.pt} size, and gzip-compressed
+size), and \emph{measured CPU inference cost} at batch size 1.
+
+All inference measurements run on one commodity laptop CPU: \textbf{11th Gen Intel Core
+i5-1135G7 @ 2.40\,GHz} (4 physical cores / 8 logical threads, 16\,GB RAM, Windows 11 Build
+26300), running Python 3.14, PyTorch \texttt{2.15.0+cpu}, four CPU threads, and the
+\texttt{onednn} INT8 backend (verified via pre-experiment latency diagnostics to achieve
+$3.0\text{--}4.4\times$ INT8 speedup over FP32). Pre-loaded normalized test tensors reside in
+RAM. Processor package energy is read from hardware counters via Windows Energy Metering
+Interface (\texttt{CPU:windows\_emi}) through CodeCarbon~3.3.2~\cite{codecarbon}; we enforce
+a strict runtime guard that aborts execution if a hardware counter is unavailable, ensuring
+zero TDP-estimated rows.
+
+Each session begins with a 20\,s idle-power calibration $P_{\mathrm{idle}}$ (measured at
+4.94\,W for CIFAR-10 and 4.25--4.35\,W across the two X-ray sessions). Each model undergoes
+warm-up (30 CIFAR-10 / 20 X-ray images) followed by $N = \max(N_{\min}, \lceil T_{\min} /
+t_{\mathrm{warm}}\rceil)$ single-image inferences ($N_{\min}=500$ CIFAR-10, $200$ X-ray;
+$T_{\min}=8$\,s) to prevent short-run quantization noise on fast models. Every model file is
+measured across three repetitions ($R=3$) in a single globally shuffled order with a 2\,s
+cooldown between runs. Net model-attributable energy per inference is:
+\begin{equation}
+e = \frac{E_{\mathrm{run}} - P_{\mathrm{idle}}\,T_{\mathrm{run}}}{N}.
+\label{eq:net_energy}
+\end{equation}
+Compression energy $E_{\mathrm{comp},v}$ (including GPU NVML, CPU, and RAM energy tracked by
+CodeCarbon during fine-tuning and/or PTQ calibration on Kaggle Tesla T4 GPUs; summed across
+pruning and quantization for S$p$+Q) determines the energy break-even pay-back point:
+\begin{equation}
+N^{*}_v = \frac{E_{\mathrm{comp},v}}{e_B - e_v} \quad (e_v < e_B).
+\label{eq:breakeven}
+\end{equation}
+
+\subsection{Statistical Analysis}
+Following best practice~\cite{blalock2020state}, the three measurement repetitions are first
+averaged within each training seed so that the independent unit of replication is the training
+seed ($n=3$). We compute means, standard deviations, 95\% $t$-confidence intervals, relative
+savings vs.\ baseline B, and two-sided Welch $t$-tests against B with Holm--Bonferroni family-wise
+error correction ($p_{\mathrm{Holm}}$). For RQ3, Spearman rank ($\rho$) and Pearson ($r$)
+correlations are computed across the nine variants within each model and dataset.
+
+\subsection{Experimental Setup and Study Footprint}
+All 108 models were trained and compressed on Kaggle NVIDIA Tesla T4 GPUs (15\,GB VRAM, CUDA
+13.0, PyTorch \texttt{2.11.0+cu130}, Torch-Pruning \texttt{1.6.1}, CodeCarbon \texttt{3.3.2}).
+Auditing all training logs confirmed smooth convergence across all 30-epoch X-ray and 100-epoch
+CIFAR-10 schedules with zero patient leakage (\texttt{0} overlapping patients across all 3 X-ray seeds)
+and zero NaN failures. Across all 12 training/compression manifests, GPU training and
+compression consumed 6.67 compute-hours (330.3\,min CIFAR-10; 69.9\,min X-ray) and
+2{,}339.79\,kJ (0.650\,kWh; 1{,}782.05\,kJ GPU NVML). Local CPU inference benchmarking
+executed 324 timed runs (424{,}660 single-image inferences; 33.9\,min active execution)
+consuming 54.65\,kJ gross / 45.29\,kJ net CPU package energy. The entire study thus expended
+0.665\,kWh ($\approx 412$\,g\,CO$_2$e at Bangladesh's grid intensity of
+620\,g\,CO$_2$e/kWh).
+
+\section{Results and Discussion}
+
+\begin{table*}[t]
+\caption{CIFAR-10 3-Seed Results on Intel Core i5-1135G7 CPU (Mean $\pm$ 95\% CI over $n=3$ Seeds; \texttt{windows\_emi} + \texttt{onednn}).}
+\label{tab:cifar10}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
+\toprule
+Model & Var. & Acc.\ (\%) & $\Delta$Acc & Size (MB) & MACs (M) & Lat.\ (ms) & Net $e$ (mJ) & Save (\%) & $p_{\mathrm{Holm}}$ & Break-even $N^*$ \\
+\midrule
+ResNet-18 & B      & $94.55\pm0.19$ & $0.00$  & 44.87 & 556.7 & $8.76\pm0.38$ & $202.32\pm4.08$  & $0.0$  & ---               & --- \\
+          & U50    & $94.66\pm0.15$ & $-0.11$ & 44.87 & 556.7 & $8.60\pm0.31$ & $194.41\pm10.28$ & $3.9$  & $0.130$           & $3{,}835{,}890$ \\
+          & S20    & $94.51\pm0.65$ & $0.04$  & 28.65 & 354.4 & $7.76\pm1.27$ & $181.82\pm28.27$ & $10.1$ & $0.130$           & $1{,}381{,}594$ \\
+          & S40    & $94.04\pm0.43$ & $0.51$  & 16.19 & 198.5 & $5.39\pm0.41$ & $126.66\pm17.24$ & $37.4$ & $0.0054$          & $293{,}571$ \\
+          & S60    & $93.34\pm1.01$ & $1.21$  & 7.26  & 88.1  & $3.52\pm1.19$ & $71.71\pm22.27$  & $64.6$ & $0.0046$          & $104{,}232$ \\
+          & Q      & $94.54\pm0.13$ & $0.01$  & 11.38 & 556.7 & $2.63\pm0.28$ & $60.03\pm7.82$   & \textbf{70.3} & $3.2\times10^{-5}$ & \textbf{6{,}132} \\
+          & S20+Q  & $94.49\pm0.72$ & $0.06$  & 7.31  & 354.4 & $2.18\pm0.32$ & $50.47\pm4.66$   & \textbf{75.1} & $4.3\times10^{-7}$ & $190{,}844$ \\
+          & S40+Q  & $94.01\pm0.37$ & $0.54$  & 4.18  & 198.5 & $1.67\pm0.08$ & $38.67\pm4.58$   & \textbf{80.9} & $3.4\times10^{-7}$ & $138{,}411$ \\
+          & S60+Q  & $93.36\pm1.21$ & $1.19$  & 1.93  & 88.1  & $1.15\pm0.14$ & $28.52\pm5.35$   & \textbf{85.9} & $6.2\times10^{-7}$ & $80{,}031$ \\
+\midrule
+MobileNetV2 & B    & $93.26\pm0.51$ & $0.00$  & 9.47  & 91.3  & $7.44\pm0.65$ & $167.22\pm17.90$ & $0.0$  & ---               & --- \\
+          & U50    & $93.05\pm0.17$ & $0.20$  & 9.47  & 91.3  & $7.25\pm0.64$ & $166.53\pm7.75$  & $0.4$  & $1.000$           & $50{,}890{,}489$ \\
+          & S20    & $93.06\pm0.19$ & $0.20$  & 6.27  & 59.4  & $7.00\pm1.29$ & $164.65\pm55.48$ & $1.5$  & $1.000$           & $13{,}001{,}141$ \\
+          & S40    & $92.84\pm0.43$ & $0.41$  & 3.78  & 34.9  & $5.74\pm0.39$ & $122.09\pm1.23$  & $27.0$ & $0.0245$          & $555{,}354$ \\
+          & S60    & $91.76\pm0.70$ & $1.50$  & 1.97  & 16.6  & $4.79\pm0.75$ & $104.06\pm32.08$ & $37.8$ & $0.0175$          & $288{,}245$ \\
+          & Q      & $92.97\pm0.51$ & $0.29$  & 2.91  & 91.3  & $3.88\pm0.41$ & $86.09\pm4.19$   & \textbf{48.5} & $0.0101$          & \textbf{17{,}934} \\
+          & S20+Q  & $92.95\pm0.59$ & $0.30$  & 2.05  & 59.4  & $3.08\pm0.17$ & $68.34\pm0.93$   & \textbf{59.1} & $0.0101$          & $349{,}975$ \\
+          & S40+Q  & $92.66\pm0.32$ & $0.60$  & 1.37  & 34.9  & $3.14\pm0.37$ & $69.70\pm12.22$  & \textbf{58.3} & $8.3\times10^{-4}$ & $266{,}304$ \\
+          & S60+Q  & $91.64\pm0.46$ & $1.62$  & 0.87  & 16.6  & $2.72\pm0.25$ & $59.53\pm4.16$   & \textbf{64.4} & $0.0064$          & $175{,}298$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Chest X-Ray Pneumonia 3-Seed Results on Intel Core i5-1135G7 CPU (Mean $\pm$ 95\% CI over $n=3$ Seeds; Clinical \& Energy Metrics).}
+\label{tab:xray}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llrrrrrrrrrrr@{}}
+\toprule
+Model & Var. & Acc.\ (\%) & Macro-F1 & Sens. & Spec. & AUC & Lat.\ (ms) & Net $e$ (mJ) & Save (\%) & $p_{\mathrm{Holm}}$ & $N^*$ \\
+\midrule
+ResNet-18 & B     & $86.16\pm1.61$ & 83.70 & 100.0 & 63.1 & 0.966 & $25.41\pm1.11$ & $556.18\pm125.69$ & $0.0$  & ---    & --- \\
+          & U50   & $87.29\pm1.22$ & 85.18 & 100.0 & 66.1 & 0.973 & $23.76\pm7.51$ & $542.75\pm155.25$ & $2.4$  & $0.787$ & $629{,}494$ \\
+          & S20   & $87.13\pm2.53$ & 84.96 & 100.0 & 65.7 & 0.977 & $19.87\pm2.01$ & $442.38\pm124.29$ & $20.5$ & $0.101$ & $75{,}259$ \\
+          & S40   & $86.59\pm1.61$ & 84.28 & 99.9  & 64.4 & 0.970 & $13.56\pm3.42$ & $305.49\pm97.98$  & $45.1$ & $0.0197$ & $27{,}050$ \\
+          & S60   & $87.45\pm3.99$ & 85.46 & 99.4  & 67.5 & 0.959 & $8.87\pm0.24$  & $197.27\pm38.11$  & $64.5$ & $0.0197$ & $12{,}175$ \\
+          & Q     & $85.84\pm1.96$ & 83.27 & 100.0 & 62.3 & 0.964 & $6.27\pm0.84$  & $132.90\pm39.24$  & \textbf{76.1} & $0.0197$ & \textbf{4{,}126} \\
+          & S20+Q & $87.34\pm2.22$ & 85.24 & 100.0 & 66.2 & 0.976 & $5.51\pm1.07$  & $118.65\pm27.43$  & \textbf{78.7} & $0.0197$ & $22{,}565$ \\
+          & S40+Q & $86.38\pm2.11$ & 84.01 & 99.8  & 64.0 & 0.970 & $4.08\pm0.43$  & $85.46\pm26.25$   & \textbf{84.6} & $0.0197$ & $16{,}274$ \\
+          & S60+Q & $87.50\pm3.65$ & 85.52 & 99.5  & 67.5 & 0.957 & $3.07\pm0.63$  & $67.72\pm18.72$   & \textbf{87.8} & $0.0197$ & $10{,}078$ \\
+\midrule
+MobileNetV2 & B   & $84.62\pm8.31$ & 81.50 & 100.0 & 59.0 & 0.960 & $13.78\pm1.27$ & $304.15\pm77.18$  & $0.0$  & ---    & --- \\
+          & U50   & $86.32\pm1.51$ & 83.95 & 99.8  & 63.8 & 0.964 & $12.99\pm1.66$ & $294.80\pm75.63$  & $3.1$  & $1.000$ & $1{,}120{,}657$ \\
+          & S20   & $87.18\pm4.14$ & 85.03 & 99.9  & 66.0 & 0.971 & $13.31\pm1.03$ & $296.25\pm88.69$  & $2.6$  & $1.000$ & $1{,}243{,}185$ \\
+          & S40   & $84.35\pm6.97$ & 81.18 & 99.9  & 58.4 & 0.953 & $11.04\pm0.88$ & $240.61\pm59.95$  & $20.9$ & $0.157$ & $122{,}322$ \\
+          & S60   & $85.10\pm3.01$ & 82.55 & 98.5  & 62.7 & 0.943 & $8.70\pm1.31$  & $183.85\pm78.25$  & $39.6$ & $0.0370$ & $50{,}017$ \\
+          & Q     & $81.68\pm7.17$ & 77.34 & 100.0 & 51.1 & 0.947 & $5.54\pm0.59$  & $119.64\pm33.94$  & \textbf{60.7} & $0.0217$ & \textbf{17{,}501} \\
+          & S20+Q & $83.55\pm3.76$ & 80.11 & 100.0 & 56.1 & 0.970 & $4.92\pm1.30$  & $107.75\pm46.70$  & \textbf{64.6} & $0.0140$ & $63{,}100$ \\
+          & S40+Q & $78.95\pm9.41$ & 73.10 & 99.9  & 44.0 & 0.944 & $4.50\pm0.44$  & $91.38\pm25.44$   & \textbf{70.0} & $0.0217$ & $45{,}041$ \\
+          & S60+Q & $82.80\pm11.26$& 79.08 & 98.7  & 56.3 & 0.937 & $4.15\pm0.30$  & $85.21\pm30.18$   & \textbf{72.0} & $0.0193$ & $33{,}402$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Baselines and RQ1: Quantization, Structured Pruning, and S+Q}
+Tables~\ref{tab:cifar10} and~\ref{tab:xray} present complete three-seed results for CIFAR-10
+and Chest X-Ray; gross inference energy tracks net energy identically in relative savings
+(e.g., CIFAR-10 ResNet-18 B vs.\ S60+Q: 244.67 vs.\ 34.67\,mJ gross, 85.8\% saving vs.\ 85.9\%
+net). Fig.~\ref{fig:pareto} displays the resulting accuracy--energy Pareto frontiers.
+
+Three clear findings emerge for \textbf{RQ1}:
+\begin{enumerate}
+  \item \textbf{Static INT8 PTQ (Q) delivers the largest single-step efficiency jump.}
+        On CIFAR-10, Q reduces net energy by \textbf{70.3\%} on ResNet-18 ($202.32 \to 60.03$\,mJ,
+        $p_{\mathrm{Holm}}=3.2\times10^{-5}$) with just \textbf{0.01\,pp} accuracy drop
+        ($94.55\% \to 94.54\%$), and by \textbf{48.5\%} on MobileNetV2 ($167.22 \to 86.09$\,mJ,
+        $p_{\mathrm{Holm}}=0.0101$) at 0.29\,pp drop. On Chest X-Ray, Q saves \textbf{76.1\%}
+        on ResNet-18 (0.32\,pp drop) and \textbf{60.7\%} on MobileNetV2.
+  \item \textbf{FP32 structured pruning alone trails INT8 quantization.} Even removing 60\%
+        of channels (S60, cutting 81.2\%--84.2\% of MACs) saves less energy than Q alone on
+        every architecture and dataset (64.6\% vs.\ 70.3\% on CIFAR-10 ResNet-18; 37.8\% vs.\
+        48.5\% on CIFAR-10 MobileNetV2; 64.5\% vs.\ 76.1\% on X-ray ResNet-18; 39.6\% vs.\
+        60.7\% on X-ray MobileNetV2).
+  \item \textbf{Combining physical structured pruning with INT8 (S$p$+Q) dominates the Pareto
+        front.} S60+Q cuts net energy by \textbf{85.9\%} on CIFAR-10 ResNet-18 (1.19\,pp drop),
+        \textbf{64.4\%} on CIFAR-10 MobileNetV2 (1.62\,pp drop), \textbf{87.8\%} on X-ray
+        ResNet-18 ($+1.34$\,pp accuracy gain), and \textbf{72.0\%} on X-ray MobileNetV2
+        (1.82\,pp drop). Notably, ResNet-18 benefits far more from INT8 + channel pruning than
+        MobileNetV2 (85.9\%--87.8\% vs.\ 64.4\%--72.0\%) because its dense $3\times3$ kernels
+        vectorize efficiently under \texttt{onednn} AVX2/VNNI instructions and shrink weights
+        into L2/L3 cache ($44.87 \to 1.93$\,MB), whereas MobileNetV2's depthwise convolutions
+        remain memory-bandwidth and launch-overhead limited; indeed, on CIFAR-10 MobileNetV2,
+        S40+Q (69.70\,mJ) slightly trails S20+Q (68.34\,mJ) despite 41\% fewer MACs due to
+        non-SIMD-aligned channel widths.
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../results/analysis_cifar10/pareto_acc_energy.pdf}
+\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../results/analysis_xray/pareto_acc_energy.pdf}
+\end{minipage}
+\caption{Accuracy vs.\ net CPU inference energy Pareto frontiers ($n=3$ seeds, 95\% CI error bars) for CIFAR-10 (left) and Chest X-Ray Pneumonia (right). Combined physical structured pruning plus static INT8 quantization (S$p$+Q) dominates the low-energy frontier across both tasks.}
+\label{fig:pareto}
+\end{figure*}
+
+\subsection{RQ2: Does Unstructured Pruning (U50) Save CPU Energy?}
+\textbf{No.} Across all four architecture--dataset pairs, zeroing 50\% of weights (U50) yields
+only \textbf{0.4\%--3.9\%} net energy change, none statistically significant after Holm
+correction: CIFAR-10 ResNet-18 $+3.9\%$ ($p_{\mathrm{Holm}}=0.130$), CIFAR-10 MobileNetV2
+$+0.4\%$ ($p_{\mathrm{Holm}}=1.000$), X-ray ResNet-18 $+2.4\%$ ($p_{\mathrm{Holm}}=0.787$),
+and X-ray MobileNetV2 $+3.1\%$ ($p_{\mathrm{Holm}}=1.000$). Uncompressed TorchScript size
+actually increases trivially ($<0.03\%$), and while gzip-compressed storage drops by 37\%--45\%
+due to runs of zeros, standard dense CPU execution reads the full weight tensors and computes
+the exact same MACs. Reporting unstructured sparsity as an ``energy saving'' without a sparse
+hardware accelerator or sparse runtime is therefore misleading.
+
+\subsection{RQ3: Proxy Validity}
+Table~\ref{tab:proxy} and Fig.~\ref{fig:proxy} evaluate how accurately five inexpensive metrics
+track measured net CPU energy across the nine compression variants.
+\begin{itemize}
+  \item \textbf{MACs and parameter counts fail across mixed-precision families.} Both achieve
+        Spearman $\rho = 0.558\text{--}0.601$ ($p = 0.087\text{--}0.118$, not significant at
+        $\alpha=0.05$). As Fig.~\ref{fig:proxy} shows, Q lies at $0\%$ MACs reduction yet saves
+        48.5\%--76.1\% energy, whereas S60 cuts 81\%--84\% of MACs yet saves only 37.8\%--64.6\%
+        energy.
+  \item \textbf{Median latency is an almost exact runtime proxy} ($\rho = \mathbf{1.000}$,
+        Pearson $r = \mathbf{0.9966\text{--}0.9995}$, $p < 10^{-8}$ across all four pairs)
+        because steady-state CPU active power varies narrowly under fixed 4-thread execution,
+        making energy nearly proportional to inference duration.
+  \item \textbf{BitOPs is the best purely static (zero-execution) proxy}
+        ($\rho = \mathbf{0.971\text{--}0.996}$, $r = 0.940\text{--}0.991$, $p \le 1.4\times10^{-5}$),
+        followed by uncompressed serialized file size ($\rho = 0.900\text{--}0.933$, $p < 10^{-3}$),
+        because both capture bit-width reduction alongside channel removal.
+\end{itemize}
+
+\begin{table}[t]
+\caption{RQ3 Proxy Correlations with Measured Net Energy ($n=9$ Variants).}
+\label{tab:proxy}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Dataset & Proxy & \multicolumn{2}{c}{ResNet-18} & \multicolumn{2}{c}{MobileNetV2} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & $\rho$ (Spearman) & $r$ (Pearson) & $\rho$ (Spearman) & $r$ (Pearson) \\
+\midrule
+CIFAR-10 & Params   & $0.601^{\mathrm{ns}}$ & $0.587^{\mathrm{ns}}$ & $0.567^{\mathrm{ns}}$ & $0.542^{\mathrm{ns}}$ \\
+         & MACs     & $0.601^{\mathrm{ns}}$ & $0.586^{\mathrm{ns}}$ & $0.567^{\mathrm{ns}}$ & $0.542^{\mathrm{ns}}$ \\
+         & Size     & $0.933^{***}$         & $0.958^{***}$         & $0.900^{***}$         & $0.931^{***}$ \\
+         & BitOPs   & \textbf{0.996}$^{***}$ & $0.971^{***}$        & \textbf{0.979}$^{***}$ & $0.956^{***}$ \\
+         & Latency  & \textbf{1.000}$^{***}$ & \textbf{0.999}$^{***}$ & \textbf{1.000}$^{***}$ & \textbf{0.997}$^{***}$ \\
+\midrule
+X-Ray    & Params   & $0.601^{\mathrm{ns}}$ & $0.592^{\mathrm{ns}}$ & $0.558^{\mathrm{ns}}$ & $0.459^{\mathrm{ns}}$ \\
+         & MACs     & $0.601^{\mathrm{ns}}$ & $0.592^{\mathrm{ns}}$ & $0.558^{\mathrm{ns}}$ & $0.459^{\mathrm{ns}}$ \\
+         & Size     & $0.933^{***}$         & $0.975^{***}$         & $0.900^{***}$         & $0.897^{**}$ \\
+         & BitOPs   & \textbf{0.996}$^{***}$ & $0.991^{***}$        & \textbf{0.971}$^{***}$ & $0.940^{***}$ \\
+         & Latency  & \textbf{1.000}$^{***}$ & \textbf{0.999}$^{***}$ & \textbf{1.000}$^{***}$ & \textbf{0.999}$^{***}$ \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\scriptsize $^{\mathrm{ns}}\,p>0.05$; $^{**}\,p<0.01$; $^{***}\,p<0.001$.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{../results/analysis_cifar10/proxy_macs_vs_energy.pdf}
+\caption{MACs reduction vs.\ measured net CPU energy saving on CIFAR-10 (RQ3). INT8 variants (Q, S$p$+Q) sit far above the diagonal, while FP32 pruning variants sit below it.}
+\label{fig:proxy}
+\end{figure}
+
+\subsection{RQ4: Compression Energy Pay-Back (\texorpdfstring{$N^*$}{N*})}
+Because static INT8 PTQ (Q) requires only a brief calibration pass ($E_{\mathrm{comp}} =
+0.87\text{--}3.23$\,kJ) and cuts inference energy substantially, it repays its compression
+cost in just \textbf{4{,}126--6{,}132 inferences} for ResNet-18 and \textbf{17{,}501--17{,}934
+inferences} for MobileNetV2 (Tables~\ref{tab:cifar10}--\ref{tab:xray}). Combined S$p$+Q
+variants require 10--15 fine-tuning epochs ($E_{\mathrm{comp}} = 4.9\text{--}34.6$\,kJ) and
+reach break-even in \textbf{10{,}078--190{,}844 inferences} for ResNet-18 and
+\textbf{33{,}402--349{,}975 inferences} for MobileNetV2---typically minutes to hours of
+edge/server deployment. Conversely, U50 spends 8.5--35.2\,kJ on fine-tuning for negligible
+per-inference savings, pushing break-even to \textbf{629{,}494--50{,}890{,}489 inferences}.
+
+\subsection{RQ5: Cross-Task Transfer to Chest X-Ray}
+Fig.~\ref{fig:rq5} compares net energy savings across CIFAR-10 and Chest X-Ray. Relative
+energy-saving rankings transfer almost identically from $32\times32$ natural images to
+$224\times224$ radiographs: \textbf{ResNet-18} attains Spearman $\rho = \mathbf{1.0000}$
+($p < 10^{-16}$, Pearson $r = 0.9926$) and \textbf{MobileNetV2} attains $\rho = \mathbf{0.9524}$
+($p = 0.0003$, Pearson $r = 0.9863$). Larger $224\times224$ feature maps increase arithmetic
+intensity, slightly amplifying INT8 savings on X-ray (e.g., MobileNetV2 Q rises from 48.5\% to
+60.7\%; ResNet-18 Q from 70.3\% to 76.1\%).
+
+Crucially, however, \emph{predictive behavior under compression diverges by architecture on
+the medical task}. Because the official Chest X-Ray test split exhibits class-ratio shift
+relative to training (37.5\% vs.\ 25.7\% Normal), full-capacity FP32 baselines overfit
+slightly, achieving 100.0\% pneumonia sensitivity but lower specificity (63.1\% ResNet-18;
+59.0\% MobileNetV2). On ResNet-18, physical structured pruning acts as a capacity regularizer,
+improving mean specificity to 67.5\% and macro-F1 to 85.52\% in S60+Q ($+1.34$\,pp accuracy
+gain, $p_{\mathrm{acc}}=0.253$) while preserving 99.5\% clinical sensitivity. On MobileNetV2,
+by contrast, static INT8 PTQ degrades specificity sharply (e.g., S40+Q drops 5.66\,pp accuracy
+and 15.0\,pp specificity to 44.0\%) because depthwise-separable activation distributions have
+narrow dynamic ranges sensitive to post-training quantization noise.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../results/cross_dataset_energy_saving.pdf}
+\caption{Cross-task transfer (RQ5): net CPU energy saving (\%) on CIFAR-10 ($32\times32$) vs.\ Chest X-Ray ($224\times224$). Cross-dataset rank correlation is $\rho = 1.000$ for ResNet-18 and $\rho = 0.952$ for MobileNetV2.}
+\label{fig:rq5}
+\end{figure}
+
+\subsection{Practitioner Recipe Card}
+Table~\ref{tab:recipe} distills our measured results into an actionable Recipe Card mapping
+an accuracy-loss budget to the lowest-energy configuration that satisfies it. Under Bangladesh's
+electricity grid factor (620\,g\,CO$_2$e/kWh), deploying ResNet-18 S60+Q instead of FP32 B cuts
+carbon emissions per one million inferences from 34.84\,kg to 4.91\,kg\,CO$_2$e on CIFAR-10 and
+from 95.79\,kg to 11.66\,kg\,CO$_2$e on Chest X-Ray.
+
+\begin{table}[t]
+\caption{Practitioner Compression Recipe Card (Lowest-Energy Config Meeting Accuracy Budget).}
+\label{tab:recipe}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllcrrr@{}}
+\toprule
+Dataset & Model & Budget & Config & $\Delta$Acc & $e$ Save & $N^*$ \\
+\midrule
+CIFAR-10 & ResNet-18   & $\le0.5$\,pp & S20+Q & $0.06$  & 75.1\% & $190{,}844$ \\
+         &             & $\le1.0$\,pp & S40+Q & $0.54$  & 80.9\% & $138{,}411$ \\
+         &             & $\le2.0$\,pp & S60+Q & $1.19$  & 85.9\% & $80{,}031$ \\
+         & MobileNetV2 & $\le1.0$\,pp & S20+Q & $0.30$  & 59.1\% & $349{,}975$ \\
+         &             & $\le2.0$\,pp & S60+Q & $1.62$  & 64.4\% & $175{,}298$ \\
+\midrule
+X-Ray    & ResNet-18   & $\le0.5$\,pp & S60+Q & $-1.34$ & 87.8\% & $10{,}078$ \\
+         & MobileNetV2 & $\le1.0$\,pp & S60   & $-0.48$ & 39.6\% & $50{,}017$ \\
+         &             & $\le2.0$\,pp & S60+Q & $1.82$  & 72.0\% & $33{,}402$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussion and Practical Implications}
+Our measurements reconcile seemingly contradictory claims in prior work. Shabir \emph{et
+al.}~\cite{shabir2025tinyml} reported substantial storage reductions from magnitude pruning,
+which our gzip measurements confirm (37\%--45\% smaller archives for U50), yet our hardware
+counters prove that unstructured zeroing saves virtually no runtime energy ($<4\%$, non-significant)
+on dense CPU kernels. Conversely, our findings corroborate and extend Gonz\'alez \'Alvarez
+\emph{et al.}~\cite{gonzalez2025tactics}: whereas dynamic quantization on GPUs yielded modest
+or mixed energy gains, static INT8 PTQ (quantizing both weights and activations) on a commodity
+x86 CPU consistently saves 48.5\%--76.1\% net energy and repays calibration cost within
+thousands of requests.
+
+For practitioners deploying vision models on laptops, clinic PCs, or CPU edge servers, three
+rules follow directly from our data: (1) apply static INT8 PTQ first---it requires no
+retraining and yields the fastest energy pay-back; (2) add physical structured pruning
+(S20--S60) only when further energy reduction is needed and verify channel alignment and
+post-quantization clinical specificity on depthwise architectures like MobileNetV2; and
+(3) never rely on MACs or parameter counts alone to compare FP32 and INT8 models---use
+BitOPs statically and median latency or hardware energy counters dynamically.
+
+\subsection{Threats to Validity}
+\textbf{Construct.} Windows EMI counters measure CPU package energy via hardware telemetry
+rather than wall-socket power, omitting display, storage, and PSU conversion losses~\cite{xu2023energy}.
+Net subtraction isolates model compute energy while gross readings confirm identical relative
+savings. Carbon figures multiply measured energy by a single grid constant.
+\textbf{Internal.} Laptop thermal state and OS background tasks introduce run-to-run variance;
+we mitigated these via randomized global run ordering, warm-ups, 2\,s cooldowns, 20\,s idle
+calibration, three repetitions per model, and three independent training seeds.
+\textbf{External.} Results reflect one x86 CPU (Intel Core i5-1135G7) and PyTorch's dense
+\texttt{onednn} runtime; sparse accelerators or specialized sparse kernels could change U50
+behavior. We tested two CNN families, uniform per-layer pruning ratios, and static PTQ rather
+than quantization-aware training (QAT), which could further recover MobileNetV2 X-ray accuracy.
+\textbf{Statistical.} Three seeds yield wide $t$-confidence intervals on the high-variance
+X-ray test split (624 images), though Holm-adjusted energy reductions remain strongly
+significant ($p_{\mathrm{Holm}} \le 0.037$). Compression energy was measured on cloud T4 GPUs
+while inference energy was measured on a local CPU, mirroring realistic train-in-cloud,
+deploy-on-edge workflows.
+
+\section{Conclusion}
+Model compression \emph{does} save substantial CPU inference energy---but only when the
+compression method shrinks actual hardware work. Across 108 CNN models and 324 hardware-counter
+measurements on CIFAR-10 and Chest X-Ray Pneumonia, static INT8 quantization alone saves
+48.5\%--76.1\% net CPU energy with rapid pay-back ($4.1\text{k}\text{--}17.9\text{k}$
+inferences), and combining 60\% physical structured pruning with INT8 quantization saves
+64.4\%--87.8\% net energy. Unstructured 50\% weight pruning saves statistically indistinguishable
+energy (0.4\%--3.9\%) on dense CPU kernels despite large gzip reductions. Finally, MACs and
+parameter counts fail to predict cross-precision energy ($\rho \le 0.601$), whereas BitOPs
+($\rho \ge 0.971$) and median latency ($\rho = 1.000$) provide reliable proxies, and relative
+energy-saving rankings generalize robustly from CIFAR-10 to clinical chest radiographs
+($\rho = 0.952\text{--}1.000$).
+
+\section{Individual Contributions of Each Group Member}
+This research project was planned and executed collaboratively by both members of the CSE~478 group, with clearly delineated primary responsibilities:
+\begin{itemize}
+  \item \textbf{Md.\ Arif Khan (ID: 22235103118):} Formulated the research agenda and literature review (RQ1--RQ5) grounded in prior compression studies; architected the modular training, pruning, quantization, and telemetry package (\texttt{gcb}); executed the Kaggle NVIDIA Tesla~T4 GPU baseline training (12 models across 3 seeds) and DepGraph/FX static INT8 compression pipelines (108 model artifacts); implemented the Windows Energy Metering Interface (\texttt{CPU:windows\_emi}) benchmark harness with strict \texttt{-{}-require-hw} validation and \texttt{onednn} backend diagnostics; analyzed CIFAR-10 results and the unstructured pruning (\texttt{U50}) audit (RQ1--RQ2); and drafted the Abstract, Introduction, Literature Review, Methodology, and CIFAR-10 Results sections.
+  \item \textbf{Suraiya Karim (ID: 22235103254):} Designed and audited the patient-grouped Chest X-Ray train/validation split (2{,}928 patients, zero leakage) and clinical evaluation metrics (sensitivity, specificity, Macro-F1, ROC-AUC); led multi-seed statistical aggregation (\texttt{gcb.analyze}, 95\% $t$-confidence intervals, and Holm--Bonferroni adjusted Welch $t$-tests across 324 hardware-counter runs); conducted the cross-precision proxy validity study (RQ3: MACs, BitOPs, serialized size, median latency), lifecycle break-even modeling ($N^*$, RQ4), cross-task transfer and Bangladesh grid CO$_2$e Recipe Card synthesis (RQ5); generated publication-grade figures and drafted the Chest X-Ray Results, Discussion, Threats to Validity, and Conclusion sections.
+  \item \textbf{Joint Responsibilities:} Both authors jointly verified all 324 hardware-metered inference runs, cross-checked every table against raw CSVs and manifests, validated all unit tests (\texttt{pytest}), formatted the final IEEE two-column manuscript, and co-prepared the 10-minute presentation (Parts~1 and~2).
+\end{itemize}
+The authors also thank Adnan Sakib, Lecturer, Department of Computer Science and Engineering, for supervision and feedback throughout the CSE~478 Neural Network and Fuzzy Systems Lab project.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
