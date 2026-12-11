@@ -52,7 +52,8 @@ D:\NNFS_Lab_Proposal\
 └── report/
     ├── IEEE_Conference_Paper.{tex,pdf}     # Printable IEEE two-column submission report (8 required sections)
     ├── CSE478_Presentation_Canva.{pdf,pptx}# 8-slide human-style Canva presentation (Welcome + 6 main + Closing)
-    ├── CSE478_Bangla_Full_Guide.pdf        # Complete Bangla project guide, 10-min speaker script & viva Q&As
+    ├── CSE478_Presentation_Script_Arif.pdf # Easy spoken English presentation script for Arif (Slides 1–4 & 8)
+    ├── CSE478_Bangla_Full_Guide.pdf        # Complete beginner-friendly Bangla project guide & viva Q&As
     ├── Viva_and_Run_Guide_Bangla.md        # Bangla viva preparation & reproduction commands
     ├── refs.bib                            # Cleaned BibTeX bibliography
     └── archive/                            # Previous superseded report/slide drafts
