@@ -1,4 +1,4 @@
-"""Generate a well-balanced, easy-to-memorize spoken English script PDF for Arif (Slides 1–4 & 8)."""
+"""Generate a natural, everyday-English spoken presentation script PDF for Arif (Slides 1–4 & 8)."""
 from __future__ import annotations
 
 import base64
@@ -35,7 +35,7 @@ def build_html() -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>CSE 478 Balanced Presentation Script — Md. Arif Khan</title>
+<title>CSE 478 Easy Everyday English Script — Md. Arif Khan</title>
 <style>
   @page {{
     size: A4;
@@ -44,7 +44,7 @@ def build_html() -> str:
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif;
-    font-size: 9.9pt;
+    font-size: 9.8pt;
     line-height: 1.5;
     color: #1E293B;
     background: #FFFFFF;
@@ -54,26 +54,36 @@ def build_html() -> str:
     border-top: 6px solid #1B365D;
     border-radius: 7px;
     padding: 10px 14px;
-    margin-bottom: 11px;
+    margin-bottom: 10px;
     background: #F8FAFC;
   }}
   h1 {{
-    font-size: 14.8pt;
+    font-size: 14.6pt;
     color: #1B365D;
     margin-bottom: 3px;
   }}
-  .sub {{ font-size: 9.1pt; color: #475569; }}
+  .sub {{ font-size: 9pt; color: #475569; }}
+  .tip-bar {{
+    background: #EFF6FF;
+    border-left: 4px solid #1B365D;
+    padding: 7px 11px;
+    margin-bottom: 10px;
+    font-size: 9pt;
+    color: #1E293B;
+    font-family: "Nirmala UI", "Segoe UI", sans-serif;
+    border-radius: 0 5px 5px 0;
+  }}
   .slide-block {{
     border: 1px solid #CBD5E1;
     border-radius: 7px;
-    padding: 10px 12px;
-    margin-bottom: 11px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
     background: #FFFFFF;
     break-inside: avoid;
   }}
   .slide-top {{
     display: grid;
-    grid-template-columns: 170px 1fr;
+    grid-template-columns: 165px 1fr;
     gap: 12px;
     align-items: start;
   }}
@@ -87,11 +97,11 @@ def build_html() -> str:
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }}
-  .slide-name {{ font-size: 10.8pt; font-weight: 800; color: #1B365D; }}
+  .slide-name {{ font-size: 10.6pt; font-weight: 800; color: #1B365D; }}
   .time-tag {{
-    font-size: 7.9pt;
+    font-size: 7.8pt;
     font-weight: 700;
     color: #FFFFFF;
     background: #0F766E;
@@ -99,7 +109,7 @@ def build_html() -> str:
     border-radius: 99px;
   }}
   .cue {{
-    font-size: 8.5pt;
+    font-size: 8.4pt;
     color: #0F766E;
     font-weight: 700;
     margin-bottom: 4px;
@@ -110,10 +120,10 @@ def build_html() -> str:
   }}
   ol.lines li {{
     margin-bottom: 4.5px;
-    font-size: 9.8pt;
+    font-size: 9.7pt;
   }}
   .bn-hint {{
-    padding: 4.5px 9px;
+    padding: 5px 9px;
     background: #F0FDFA;
     border-left: 3px solid #0F766E;
     font-size: 8.7pt;
@@ -128,7 +138,7 @@ def build_html() -> str:
     background: #F8FAFC;
     break-inside: avoid;
   }}
-  .qa-box h2 {{ font-size: 11pt; color: #1B365D; margin-bottom: 6px; }}
+  .qa-box h2 {{ font-size: 10.8pt; color: #1B365D; margin-bottom: 6px; }}
   .qa-item {{ margin-bottom: 6px; font-size: 9.4pt; }}
   .qa-item:last-child {{ margin-bottom: 0; }}
   .qa-item strong {{ color: #1B365D; }}
@@ -137,54 +147,60 @@ def build_html() -> str:
 <body>
 
 <div class="header">
-  <h1>Balanced &amp; Easy English Script — Md. Arif Khan (ID: 22235103118)</h1>
-  <div class="sub"><strong>Your Slides:</strong> Slide 1 (Welcome) &bull; Main Slides 2, 3, 4 (Part 1) &bull; Slide 8 (Thank You) &nbsp;|&nbsp; <strong>Target Time:</strong> ~4.5 to 5 minutes (natural pace, easy short sentences) &nbsp;|&nbsp; Then hand over to <strong>Suraiya (Slides 5–7)</strong>.</div>
+  <h1>Super Easy Spoken English Script — Md. Arif Khan (ID: 22235103118)</h1>
+  <div class="sub"><strong>Your Slides:</strong> Slide 1 (Welcome) &bull; Slides 2, 3, 4 (Your 3 Main Slides) &bull; Slide 8 (Thank You) &nbsp;|&nbsp; <strong>Your Time:</strong> ~4.5 to 5 min &nbsp;|&nbsp; Next: <strong>Suraiya (Slides 5–7)</strong></div>
+</div>
+
+<div class="tip-bar">
+  <strong>ভয় না পেয়ে বলার সহজ কৌশল:</strong> এখানে কোনো কঠিন বা ভারী ইংরেজি শব্দ রাখা হয়নি। মুখস্থ না করে বাংলা মানেটা মাথায় রেখে নিজের মতো ধীরে ধীরে সহজ ইংরেজিতে বলুন—ভালো হবেই!
 </div>
 
 <div class="slide-block">
   <div class="badge-row">
     <div class="slide-name">Slide 1 — Welcome &amp; Team Introduction</div>
-    <div class="time-tag">~25 sec</div>
+    <div class="time-tag">~30 sec</div>
   </div>
   <div class="slide-top">
     <img class="thumb" src="{s1}" alt="Slide 1"/>
     <div>
-      <div class="cue">[Smile, look at Sir &amp; classmates]</div>
+      <div class="cue">[Smile, look at Sir and everyone]</div>
       <ol class="lines">
-        <li>"Assalamu Alaikum Sir and everyone. Good afternoon. I am <strong>Md. Arif Khan</strong>, and my teammate is <strong>Suraiya Karim</strong>, supervised by <strong>Adnan Sakib Sir</strong>."</li>
-        <li>"Today we are presenting our CSE 478 project: <strong>Does Neural Network Compression Actually Save Energy?</strong>"</li>
-        <li>"We tested pruning and INT8 quantization of CNNs on a normal laptop CPU."</li>
-        <li>"In our 10-minute talk, I will present the problem, methodology, and CIFAR-10 results in the first three slides, and then Suraiya will cover the Chest X-Ray results and conclusions."</li>
+        <li>"Assalamu Alaikum Sir and everyone. Good afternoon."</li>
+        <li>"I am <strong>Md. Arif Khan</strong>, and my teammate is <strong>Suraiya Karim</strong>. Our supervisor is <strong>Adnan Sakib Sir</strong>."</li>
+        <li>"Today, our project topic is: <strong>Does Neural Network Compression Actually Save Energy?</strong>"</li>
+        <li>"In simple words, we checked whether making an AI model smaller really saves electricity on a normal laptop CPU."</li>
+        <li>"We have 10 minutes. I will present the first three slides, and then Suraiya will present the last three slides."</li>
       </ol>
-      <div class="bn-hint">মনে রাখার সূত্র: সালাম + দুজনের ও স্যারের নাম + প্রজেক্টের নাম + কেন CPU-তে পরীক্ষা করলাম + ৩ স্লাইড আপনি ও ৩ স্লাইড সুরাইয়া।</div>
+      <div class="bn-hint"><strong>কী বলছেন (বাংলায়):</strong> সালাম দিয়ে দুজনের ও স্যারের নাম বললেন → সহজ কথায় বললেন AI মডেল ছোট করলে ল্যাপটপের বিদ্যুৎ আসলেই বাঁচে কি না সেটাই দেখেছেন → ৩+৩ স্লাইডের ভাগ বলে পরের স্লাইডে যাবেন।</div>
     </div>
   </div>
 </div>
 
 <div class="slide-block">
   <div class="badge-row">
-    <div class="slide-name">Slide 2 (Main Slide 1) — Problem, Literature Gap &amp; Research Questions</div>
-    <div class="time-tag">~1 min 15 sec</div>
+    <div class="slide-name">Slide 2 (Main 1) — Problem, Literature Gap &amp; 5 Questions</div>
+    <div class="time-tag">~1 min 20 sec</div>
   </div>
   <div class="slide-top">
     <img class="thumb" src="{s2}" alt="Slide 2"/>
     <div>
-      <div class="cue">[Point to "The gap", then "The issue", then quickly point across 1 to 5]</div>
+      <div class="cue">[Point to "The gap", then "The issue", then point across 1 to 5 at bottom]</div>
       <ol class="lines">
-        <li>"Let us start with why this problem matters. Today, pruning and quantization are widely used to make AI models smaller and greener."</li>
-        <li>"However, most papers—including our base paper by <strong>Shabir et al., 2025</strong>—only report file size, parameter count, or MAC operations. They never measure real hardware energy."</li>
-        <li>"The real issue is that hardware energy depends on how the CPU runs the model. If we just set weights to zero without shrinking tensor shapes, a dense CPU kernel still multiplies those zeros at full cost."</li>
-        <li>"In contrast, <strong>INT8 quantization</strong> converts 32-bit floats to 8-bit integers, so SIMD instructions cut energy sharply even when MACs stay the same."</li>
-        <li>"To test this fairly, we designed <strong>five research questions</strong> shown at the bottom: first, how much CPU energy INT8 and physical pruning actually save; second, whether 50% unstructured pruning <strong>U50</strong> works on a CPU; third, which cheap metric best predicts real energy; fourth, how many inferences pay back compression cost; and fifth, if CIFAR-10 findings transfer to Chest X-Ray."</li>
+        <li>"Let us start with why this topic is important. Everyone wants smaller AI models that use less battery and electricity."</li>
+        <li>"In many past papers—like our base paper <strong>Shabir et al., 2025</strong>—researchers compressed models and checked only file size or operation counts, called MACs."</li>
+        <li>"They guessed that if the file is smaller, energy must be lower too. But they never actually measured real power on hardware."</li>
+        <li>"Here is the problem we found: if you only turn weights into zeros without really removing them, a normal CPU still calculates those zeros. So no energy is saved."</li>
+        <li>"On the other hand, <strong>8-bit quantization (INT8)</strong> uses small integer numbers instead of big decimal numbers, so the CPU really works less and saves energy."</li>
+        <li>"So we tested <strong>five simple questions</strong> at the bottom: 1) How much energy INT8 and real pruning save; 2) Does U50 zeroing save energy; 3) Which number predicts energy best; 4) How fast it pays back its training cost; and 5) Do the results stay the same on Chest X-Ray images."</li>
       </ol>
-      <div class="bn-hint">মনে রাখার সূত্র: ১) আগের পেপারে (Shabir 2025) এনার্জি মাপা হয়নি; ২) জিরো করলেও CPU গুণ করে, কিন্তু INT8-এ কাজ কমে; ৩) নিচের ১–৫ প্রশ্ন সংক্ষেপে বলবেন।</div>
+      <div class="bn-hint"><strong>কী বলছেন (বাংলায়):</strong> আগের পেপারে আসল বিদ্যুৎ মাপেনি, শুধু অনুমান করেছে → ওজন <strong>0</strong> করলে CPU তবুও গুণ করে, কিন্তু INT8 ছোট সংখ্যায় কাজ করে বলে বিদ্যুৎ বাঁচে → নিচের ১ থেকে ৫ প্রশ্ন সহজ করে পড়ে দেবেন।</div>
     </div>
   </div>
 </div>
 
 <div class="slide-block">
   <div class="badge-row">
-    <div class="slide-name">Slide 3 (Main Slide 2) — Methodology &amp; Hardware Energy Measurement</div>
+    <div class="slide-name">Slide 3 (Main 2) — Method &amp; Real Energy Measurement</div>
     <div class="time-tag">~1 min 25 sec</div>
   </div>
   <div class="slide-top">
@@ -192,59 +208,60 @@ def build_html() -> str:
     <div>
       <div class="cue">[Follow steps 1, 2, 3, and 4 from top to bottom on the left]</div>
       <ol class="lines">
-        <li>"Now I will explain our experimental setup in four simple steps."</li>
-        <li>"<strong>Step 1, Models and Datasets:</strong> We trained two contrasting CNNs—<strong>ResNet-18</strong> and <strong>MobileNetV2</strong>—across <strong>3 random seeds</strong> on two tasks: <strong>CIFAR-10</strong> for standard small images, and <strong>Chest X-Ray Pneumonia</strong> for medical imaging. For Chest X-Ray, we separated <strong>2,928 patients</strong> strictly by patient ID, so there is <strong>zero patient leakage</strong> between train and validation."</li>
-        <li>"<strong>Step 2, Compression Variants:</strong> From each baseline <strong>B</strong>, we created 9 variants: 50% unstructured zeroing <strong>U50</strong>, physical filter pruning <strong>S20, S40, and S60</strong> using DepGraph, static FX INT8 quantization <strong>Q</strong>, and combined pruning plus quantization. That gave us <strong>108 models</strong> in total."</li>
-        <li>"<strong>Step 3, Hardware Telemetry:</strong> Every model was tested with single-image inference on an <strong>Intel Core i5 laptop CPU</strong> using PyTorch's <code>onednn</code> backend. Instead of software estimates, we used the real <strong>Windows EMI hardware energy counter</strong> with a strict safety check (<code>--require-hw</code>). In total, we collected <strong>324 shuffled runs</strong> and <strong>424,660 inferences</strong>."</li>
-        <li>"<strong>Step 4, Net Energy Formula:</strong> Before each session, we measured the laptop's idle power for 20 seconds and subtracted it using <code>(E_run - P_idle × T_run) / N</code>, and we checked significance using Holm-Bonferroni Welch <em>t</em>-tests."</li>
+        <li>"Now I will explain how we did the full experiment in four simple steps."</li>
+        <li>"<strong>Step 1, Models and Datasets:</strong> We used two models—<strong>ResNet-18</strong>, which is a heavy model, and <strong>MobileNetV2</strong>, which is already a lightweight model."</li>
+        <li>"We tested them on <strong>CIFAR-10</strong> normal photos and <strong>Chest X-Ray</strong> medical images. On X-Ray, we kept each of the <strong>2,928 patients</strong> in only one group, so the model cannot cheat by seeing the same patient twice."</li>
+        <li>"<strong>Step 2, Nine Versions:</strong> We ran everything <strong>3 times</strong> to take a fair average. For each model, we made <strong>9 versions</strong>: normal model (B), 50% zeroed weights (U50), physically cutting 20%, 40%, and 60% of filters (S20, S40, S60), 8-bit INT8 (Q), and both combined. In total, we made <strong>108 models</strong>."</li>
+        <li>"<strong>Step 3, Real Laptop Test:</strong> We tested all 108 models on a normal <strong>Intel Core i5 laptop CPU</strong>. Instead of guessing, we read the real built-in <strong>Windows energy meter</strong>—running <strong>324 tests</strong> and over <strong>424,000 images</strong>."</li>
+        <li>"<strong>Step 4, Clean Net Energy:</strong> Even when nothing is running, Windows uses about 4.5 watts in the background. So we measured idle power for 20 seconds and subtracted it, leaving only our AI model's true energy."</li>
       </ol>
-      <div class="bn-hint">মনে রাখার সূত্র: ১) ২ মডেল, ২ ডেটাসেট, ৩ সিড, ০ রোগী লিকেজ; ২) ৯ ধরন = ১০৮ মডেল; ৩) ল্যাপটপ CPU-তে Windows EMI দিয়ে ৩২৪ রান; ৪) Idle পাওয়ার বিয়োগ করে নেট এনার্জি।</div>
+      <div class="bn-hint"><strong>কী বলছেন (বাংলায়):</strong> ১) ভারী ResNet-18 আর হালকা MobileNetV2 নিয়েছি, X-Ray-তে একই রোগী দুই দিকে রাখিনি; ২) ৩ বার করে ৯ ধরন = ১০৮ মডেল; ৩) ল্যাপটপের আসল Windows বিদ্যুৎ মিটারে ৩২৪ টেস্ট; ৪) ব্যাকগ্রাউন্ড বিদ্যুৎ বাদ দিয়ে আসল এনার্জি বের করেছি।</div>
     </div>
   </div>
 </div>
 
 <div class="slide-block">
   <div class="badge-row">
-    <div class="slide-name">Slide 4 (Main Slide 3) — CIFAR-10 Results, U50 Audit &amp; Handover</div>
+    <div class="slide-name">Slide 4 (Main 3) — CIFAR-10 Results &amp; Handover to Suraiya</div>
     <div class="time-tag">~1 min 15 sec</div>
   </div>
   <div class="slide-top">
     <img class="thumb" src="{s4}" alt="Slide 4"/>
     <div>
-      <div class="cue">[Point left card &rarr; middle card &rarr; right card, then pass smoothly to Suraiya]</div>
+      <div class="cue">[Point left box &rarr; middle box &rarr; right box, then pass to Suraiya]</div>
       <ol class="lines">
-        <li>"Slide 4 shows our 3-seed CIFAR-10 results across the three main approaches."</li>
-        <li>"Look at the <strong>left card (INT8 Alone)</strong>: static INT8 quantization (<strong>Q</strong>) requires zero retraining, yet cuts net CPU energy by <strong>70.3%</strong> on ResNet-18 with only a <strong>0.01%</strong> accuracy drop, and saves <strong>48.5%</strong> on MobileNetV2."</li>
-        <li>"In the <strong>middle card (Combined S60+Q)</strong>, combining 60% physical filter pruning with INT8 gives the biggest savings. On ResNet-18, energy drops by <strong>85.9%</strong>—from <strong>202.3 down to 28.5 millijoules</strong> per image—making it <strong>7.6 times faster</strong> and shrinking size from <strong>44.9 MB to 1.93 MB</strong>. MobileNetV2 also saves <strong>64.4%</strong>."</li>
-        <li>"Now compare that with the <strong>right card (Unstructured U50)</strong>: even after zeroing 50% of weights, U50 saves only <strong>3.9%</strong> on ResNet-18 and <strong>0.4%</strong> on MobileNetV2, which is not statistically significant, because dense CPU kernels still multiply all zeros."</li>
-        <li>"So on CIFAR-10, real hardware savings come from INT8 and physical pruning—not unstructured zeroing. Next, <strong>Suraiya</strong> will walk you through our Chest X-Ray results and conclusions."</li>
+        <li>"Now let us see what we found on CIFAR-10. Just look at the three boxes here."</li>
+        <li>"First, look at the <strong>left box (INT8 Alone)</strong>: Just converting the model to 8-bit (<strong>Q</strong>)—with zero extra training—saves <strong>70.3%</strong> energy on ResNet-18, while accuracy drops by only <strong>0.01%</strong>. On MobileNetV2, it saves <strong>48.5%</strong>."</li>
+        <li>"Second, look at the <strong>middle box (S60+Q)</strong>: When we physically cut 60% of the model and convert it to 8-bit, the savings are huge. ResNet-18 saves <strong>85.9%</strong> energy—dropping from <strong>202.3 down to 28.5 millijoules</strong> per image. It also runs <strong>7.6 times faster</strong> and shrinks from <strong>44.9 MB to under 2 MB</strong>. MobileNetV2 saves <strong>64.4%</strong>."</li>
+        <li>"Third, look at the <strong>right box (U50 Fails)</strong>: Making 50% of weights zero saves only <strong>3.9%</strong> on ResNet-18 and <strong>0.4%</strong> on MobileNetV2. That is basically no real saving, because the CPU still calculates all those zeros."</li>
+        <li>"So our main message is clear: INT8 and physical pruning really save power, while U50 does not. Now, I invite <strong>Suraiya</strong> to show our Chest X-Ray results and final conclusions."</li>
       </ol>
-      <div class="bn-hint">মনে রাখার সূত্র: বাম (Q: ৭০.৩% ও ৪৮.৫%) &rarr; মাঝ (S60+Q: ৮৫.৯%, ৭.৬× দ্রুত ও ৬৪.৪%) &rarr; ডান (U50: ৩.৯% ও ০.৪%, ব্যর্থ) &rarr; সুরাইয়াকে হ্যান্ডওভার।</div>
+      <div class="bn-hint"><strong>কী বলছেন (বাংলায়):</strong> বাম বক্স (শুধু INT8-এ ৭০.৩% ও ৪৮.৫% বাঁচে) &rarr; মাঝের বক্স (<strong>S60+Q</strong>-তে ৮৫.৯% ও ৬৪.৪% বাঁচে, ৭.৬× দ্রুত) &rarr; ডান বক্স (<strong>U50</strong>-তে মাত্র ৩.৯% ও ০.৪%, কোনো কাজ হয় না) &rarr; এবার সুরাইয়াকে ডেকে দেবেন।</div>
     </div>
   </div>
 </div>
 
 <div class="slide-block">
   <div class="badge-row">
-    <div class="slide-name">Slide 8 — Thank You (After Suraiya finishes Slide 7)</div>
-    <div class="time-tag">~15 sec</div>
+    <div class="slide-name">Slide 8 — Closing Line (After Suraiya finishes Slide 7)</div>
+    <div class="time-tag">~10 sec</div>
   </div>
   <div class="slide-top">
     <img class="thumb" src="{s8}" alt="Slide 8"/>
     <div>
       <ol class="lines">
-        <li>"Thank you Sir and everyone for your time. Across 108 models and 324 hardware-metered CPU runs, we are now happy to answer any questions."</li>
+        <li>"Thank you Sir and everyone for listening. Now we are happy to answer any questions."</li>
       </ol>
     </div>
   </div>
 </div>
 
 <div class="qa-box">
-  <h2>Easy Spoken English Answers for Q&amp;A (If Sir Asks Arif)</h2>
-  <div class="qa-item"><strong>1. Why did U50 fail to save CPU energy?</strong> &mdash; "Sir, U50 only sets weight values to zero without changing the tensor shape. Standard CPU kernels still multiply those zeros, so the real energy barely changes—only 0.4% to 3.9%."</div>
-  <div class="qa-item"><strong>2. Did you really measure energy on hardware or just estimate it?</strong> &mdash; "We measured it directly using the Windows EMI hardware counter (<code>CPU:windows_emi</code>) on our Intel Core i5 CPU, and our code uses a <code>--require-hw</code> guard to block any software-estimated values."</div>
-  <div class="qa-item"><strong>3. Why did you subtract idle power?</strong> &mdash; "Even when idle, Windows uses about 4.5 watts in the background. Subtracting the 20-second idle baseline isolates the exact energy used by the model itself."</div>
-  <div class="qa-item"><strong>4. Why is patient-grouped split important for Chest X-Ray?</strong> &mdash; "If X-rays from the same patient appear in both training and validation, the model can memorize patient anatomy and show fake high accuracy. Splitting across 2,928 unique patients guarantees zero leakage."</div>
+  <h2>4 Super-Easy Spoken English Answers (If Sir Asks Arif)</h2>
+  <div class="qa-item"><strong>1. Why did U50 fail to save energy?</strong> &mdash; "Sir, in U50 we only turned numbers into zeros, we did not make the matrix smaller. So the CPU still multiplied every zero, and energy did not drop."</div>
+  <div class="qa-item"><strong>2. Did you really measure hardware energy?</strong> &mdash; "Yes Sir, we used the built-in Windows energy meter on our Intel Core i5 laptop, not any software guess."</div>
+  <div class="qa-item"><strong>3. Why did you subtract idle power?</strong> &mdash; "Because Windows itself uses around 4.5 watts even when nothing is running. Removing that gives the exact energy of our AI model."</div>
+  <div class="qa-item"><strong>4. Why did you separate patients on Chest X-Ray?</strong> &mdash; "Because one patient can have multiple X-rays. Keeping each patient in only one group stops the model from memorizing the patient."</div>
 </div>
 
 </body>
@@ -255,7 +272,7 @@ def build_html() -> str:
 def main() -> None:
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
     OUT_HTML.write_text(build_html(), encoding="utf-8")
-    print(f"Wrote balanced Arif script HTML: {OUT_HTML}")
+    print(f"Wrote super-easy Arif script HTML: {OUT_HTML}")
 
 
 if __name__ == "__main__":
